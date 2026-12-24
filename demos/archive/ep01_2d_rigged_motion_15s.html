@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EP01《千珏》15秒真·2D扁平骨骼动画标杆样片</title>
+<style>
+  :root {
+    --bg: #0c0b12;
+    --panel: #151420;
+    --border: rgba(239, 230, 213, 0.14);
+    --text: #f2eadc;
+    --muted: rgba(239, 230, 213, 0.62);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 4px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 365px;
+    background: #0a0814;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.68);
+    cursor: pointer;
+  }
+  canvas#c {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .sub-wrap {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 12px;
+    padding: 0 28px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .sub {
+    display: inline-block;
+    font-size: clamp(14.5px, 2.1vw, 19.5px);
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.42;
+    color: #fff8eb;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.85), 0 1px 2px #000;
+    white-space: pre-line;
+  }
+  .sub.accent {
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(143, 220, 211, 0.8), 0 2px 8px #000;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: radial-gradient(circle at center, rgba(12,10,22,0.18), rgba(6,5,12,0.58));
+    transition: opacity 0.25s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .play-pill {
+    padding: 10px 24px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f0b65a, #8fdcd3);
+    color: #120e18;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 13.5px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.55), 0 0 24px rgba(240,182,90,0.4);
+  }
+  .overlay-sub {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11px;
+    color: #f6efe2;
+    text-shadow: 0 1px 6px #000;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .row { display: flex; align-items: center; gap: 7px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(239,230,213,0.06);
+    color: var(--text);
+    padding: 3.5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(239,230,213,0.14); }
+  .btn.primary {
+    background: rgba(240, 182, 90, 0.22);
+    border-color: rgba(240, 182, 90, 0.65);
+    color: #ffebc5;
+    font-weight: 700;
+    min-width: 62px;
+  }
+  .scrub {
+    flex: 1; height: 16px; display: flex; align-items: center; position: relative; cursor: pointer;
+  }
+  .track {
+    width: 100%; height: 5px; border-radius: 999px;
+    background: linear-gradient(90deg, #3c2a6b 0%, #e68c4a 24%, #2e8a78 58%, #3c6582 77%, #0f121c 86%, #8fdcd3 94%, #e8b058 100%);
+    overflow: hidden; position: relative;
+  }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255,255,255,0.45); }
+  .thumb {
+    position: absolute; left: 0%; width: 11px; height: 11px; border-radius: 50%;
+    background: #fff6e6; border: 2px solid #0c0b12; transform: translateX(-50%);
+  }
+  .tc { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--muted); min-width: 72px; text-align: right; }
+  .meta {
+    display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); gap: 8px;
+  }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="sub-wrap"><div class="sub" id="sub">你有没有想过——连死神千珏，也会怕孤单。</div></div>
+    <div class="overlay" id="overlay">
+      <div class="play-pill">▶ 播放 15 秒真·2D 扁平骨骼动画标杆</div>
+      <div class="overlay-sub">非连环画 · 12 部件可动骨骼走路/抬手/举斧 + 连续 6 层视差横移世界 + 弹簧关窗/小鹿惊逃/双生变形</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button class="btn primary" id="playBtn">▶ 播放</button>
+      <button class="btn" id="muteBtn">🔊 声音开</button>
+      <div class="scrub" id="scrub">
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <div class="thumb" id="thumb"></div>
+      </div>
+      <div class="tc" id="tc">00.0s / 15.8s</div>
+      <button class="btn" id="restartBtn">↺ 重播</button>
+    </div>
+    <div class="meta">
+      <span id="phaseLabel">① 特写睁眼 → 无缝拉出全身古道</span>
+      <div class="chips">
+        <button class="btn jmp" data-t="0">① 睁眼拉镜 0s</button>
+        <button class="btn jmp" data-t="3.6">② 走路关窗 3.6s</button>
+        <button class="btn jmp" data-t="8.0">③ 光林鹿逃 8.0s</button>
+        <button class="btn jmp" data-t="11.6">④ 举斧自劈 11.6s</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 720;
+const DURATION = 15.8;
+const BPM = 88;
+const BEAT = 60 / BPM; // 0.6818s
+
+const stage = document.getElementById('stage');
+const overlay = document.getElementById('overlay');
+const playBtn = document.getElementById('playBtn');
+const muteBtn = document.getElementById('muteBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scrub = document.getElementById('scrub');
+const fillEl = document.getElementById('fill');
+const thumbEl = document.getElementById('thumb');
+const tcEl = document.getElementById('tc');
+const subEl = document.getElementById('sub');
+const phaseLabel = document.getElementById('phaseLabel');
+
+// === MATH & SPRING HELPERS ===
+const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function lerpRGB(c1, c2, t) {
+  const r = Math.round(lerp(c1[0], c2[0], t));
+  const g = Math.round(lerp(c1[1], c2[1], t));
+  const b = Math.round(lerp(c1[2], c2[2], t));
+  return `rgb(${r},${g},${b})`;
+}
+
+// === CLEAN, WARM CINEMA SOUND DESIGN (NO HARSH 8-BIT SYNTH!) ===
+let actx = null, master = null, revBus = null, nBuf = null;
+let playing = false, muted = false, curTime = 0, lastPerf = 0;
+let firedEvents = new Set(), lastBeat = -1;
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  actx = new AC();
+  master = actx.createGain(); master.gain.value = muted ? 0 : 0.9;
+  const comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -12; comp.ratio.value = 3.5;
+  comp.connect(master); master.connect(actx.destination);
+
+  // Lush warm cinema hall reverb
+  const irLen = Math.floor(actx.sampleRate * 2.2);
+  const ir = actx.createBuffer(2, irLen, actx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3.4) * 0.4;
+  }
+  const conv = actx.createConvolver(); conv.buffer = ir;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100;
+  revBus = actx.createGain(); revBus.gain.value = 0.42;
+  revBus.connect(conv); conv.connect(lp); lp.connect(comp);
+  master._comp = comp;
+
+  const nl = actx.sampleRate * 2;
+  nBuf = actx.createBuffer(1, nl, actx.sampleRate);
+  const nd = nBuf.getChannelData(0);
+  for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
+}
+
+function out(node, pan=0, wet=0.35) {
+  const dest = master._comp;
+  if (actx.createStereoPanner) {
+    const p = actx.createStereoPanner(); p.pan.value = pan;
+    node.connect(p); p.connect(dest);
+    if (wet > 0) { const wg = actx.createGain(); wg.gain.value = wet; p.connect(wg); wg.connect(revBus); }
+  } else { node.connect(dest); if (wet > 0) node.connect(revBus); }
+}
+
+// Soft felt-piano / muted harp note (warm & cinematic!)
+function feltNote(freq, dur=1.2, gain=0.14, pan=0, delay=0) {
+  if (!actx || muted) return;
+  const now = actx.currentTime + delay;
+  const o1 = actx.createOscillator(), o2 = actx.createOscillator();
+  o1.type = 'sine'; o2.type = 'triangle';
+  o1.frequency.setValueAtTime(freq, now);
+  o2.frequency.setValueAtTime(freq * 2, now);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(1400, now); lp.frequency.exponentialRampToValueAtTime(340, now + dur);
+  const g1 = actx.createGain(), g2 = actx.createGain();
+  g1.gain.setValueAtTime(0.0001, now); g1.gain.linearRampToValueAtTime(gain, now + 0.015); g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  g2.gain.setValueAtTime(0.0001, now); g2.gain.linearRampToValueAtTime(gain * 0.18, now + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.45);
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g1);
+  out(g1, pan, 0.55);
+  o1.start(now); o2.start(now); o1.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
+}
+
+// Warm muffled cinema heartbeat thump
+function softThump(gain=0.28) {
+  if (!actx || muted) return;
+  const now = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(98, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+  g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(gain, now + 0.01); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  o.connect(g); out(g, 0, 0.12); o.start(now); o.stop(now + 0.26);
+}
+
+// Crisp organic foley burst
+function foley(dur, freq, q=1.8, gain=0.22, type='bandpass', pan=0, delay=0, wet=0.25) {
+  if (!actx || muted || !nBuf) return;
+  const now = actx.currentTime + delay;
+  const src = actx.createBufferSource(); src.buffer = nBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, now); f.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(gain, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(f); f.connect(g); out(g, pan, wet); src.start(now); src.stop(now + dur + 0.04);
+}
+
+const PIANO_SEQ = [293.66, 349.23, 440.0, 329.63, 293.66, 261.63, 293.66, 220.0]; // Haunting Dm felt piano
+
+function updateAudio(t) {
+  if (!playing || !actx) return;
+  const b = Math.floor(t / BEAT);
+  if (b !== lastBeat) {
+    lastBeat = b;
+    // Soft tasteful cinema pulse (stops cleanly during 11.4..13.45s dramatic silence!)
+    if (t >= 0.4 && t < 11.4) {
+      if (b % 2 === 0) softThump(0.28);
+      else foley(0.04, 3400, 2.2, 0.07, 'bandpass', 0.25, 0, 0.15); // delicate organic wood tick
+      feltNote(PIANO_SEQ[b % PIANO_SEQ.length], 1.15, 0.13, (b % 2 ? 0.3 : -0.3));
+      if (b % 4 === 0) feltNote(146.83, 1.9, 0.15, 0); // warm D3 bass root
+      // Soft gravel footsteps synced with walk cycle (3.0..10.6s)
+      if (t >= 2.8 && t <= 10.6) foley(0.07, 920, 1.1, 0.09, 'bandpass', -0.1, 0, 0.12);
+    }
+  }
+  const fire = (id, cond, fn) => { if (cond && !firedEvents.has(id)) { firedEvents.add(id); fn(); } };
+  // 0.35s Cold open resonant bell as eyes open
+  fire('open', t >= 0.35, () => { feltNote(293.66, 2.8, 0.22, 0); feltNote(587.33, 2.2, 0.1, 0); softThump(0.36); });
+  // 3 Wooden Shutters slamming on exact hinge close frames!
+  fire('sh1', t >= 5.15, () => { foley(0.11, 780, 2.0, 0.42, 'bandpass', -0.45); softThump(0.32); });
+  fire('sh2', t >= 5.85, () => { foley(0.11, 920, 2.2, 0.44, 'bandpass', 0.0); softThump(0.34); });
+  fire('sh3', t >= 6.55, () => { foley(0.12, 680, 2.0, 0.46, 'bandpass', 0.45); softThump(0.36); });
+  // Deer leap + flapping birds burst!
+  fire('birds', t >= 8.75, () => {
+    for (let i = 0; i < 6; i++) foley(0.14, 1500 + i * 240, 1.6, 0.13, 'bandpass', -0.6 + i * 0.25, i * 0.085);
+    foley(0.12, 420, 1.0, 0.22, 'lowpass', 0.3, 0.05);
+  });
+  // Pre-split silence frost shimmer + axe hoist whoosh
+  fire('hoist', t >= 12.15, () => { foley(0.7, 1100, 1.4, 0.14, 'bandpass', 0, 0, 0.45); });
+  // 13.45s AXE CLEAVE + PORCELAIN SPLIT + RADIANT TWIN CHORD!
+  fire('split', t >= 13.45, () => {
+    foley(0.38, 3600, 1.0, 0.44, 'highpass', 0, 0, 0.5);
+    foley(0.65, 280, 0.8, 0.5, 'lowpass', 0, 0, 0.4);
+    softThump(0.55);
+    // Warm iconic twin chord (Dm9 -> BbMaj7 glow)
+    [146.83, 220.0, 293.66, 349.23, 440.0, 587.33].forEach((f, i) => feltNote(f, 3.6, 0.13, (i - 2.5) * 0.22, 0.08 + i * 0.05));
+  });
+}
+
+// === PROCEDURAL WORLD DATA (Flowers, Clouds, Stars, Shards, Birds) ===
+const FLOWERS = Array.from({ length: 22 }, (_, i) => ({
+  wx: 180 + i * 96 + ((i * 37) % 35),
+  h: 22 + (i % 4) * 7,
+  color: i % 3 === 0 ? '#f5c05b' : i % 3 === 1 ? '#eb7f54' : '#f2d98d',
+  lean: ((i % 5) - 2) * 0.08
+}));
+
+const CLOUDS = [
+  { wx: 180, y: 120, s: 1.15 }, { wx: 620, y: 95, s: 0.9 }, { wx: 1080, y: 138, s: 1.3 },
+  { wx: 1580, y: 105, s: 1.0 }, { wx: 2120, y: 128, s: 1.25 }
+];
+
+const BIRDS = Array.from({ length: 7 }, (_, i) => ({
+  wx0: 1680 + (i % 4) * 58,
+  y0: 270 + Math.floor(i / 4) * 46 + (i % 3) * 14,
+  vx: 310 + (i % 3) * 75,
+  vy: -175 - (i % 4) * 42,
+  ph: i * 1.4,
+  s: 0.8 + (i % 3) * 0.2
+}));
+
+const SHARDS = Array.from({ length: 24 }, (_, i) => {
+  const ang = (i / 24) * Math.PI * 2 + (i % 3) * 0.12;
+  const spd = 220 + (i % 5) * 95;
+  return { vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 90, sz: 6 + (i % 5) * 4, rot: i * 0.9, col: i % 2 === 0 ? '#8fdcd3' : '#f5ebd6' };
+});
+
+// === KURZGESAGT / MURAL STYLIZED DRAWING PRIMITIVES ===
+function drawRoundedCloud(x, y, s, fill, rim) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(-85, 0, 170, 28, 14);
+  ctx.arc(-32, 0, 28, 0, Math.PI * 2);
+  ctx.arc(16, -6, 36, 0, Math.PI * 2);
+  ctx.arc(54, 4, 22, 0, Math.PI * 2);
+  ctx.fill();
+  // Warm underside rim highlight
+  ctx.fillStyle = rim;
+  ctx.beginPath(); ctx.roundRect(-78, 18, 156, 8, 4); ctx.fill();
+  ctx.restore();
+}
+
+function drawHouse(x, groundY, w, h, roofCol, wallCol, winOpenArr, lanternAngle, smokeT, hasVillager) {
+  ctx.save(); ctx.translate(x, groundY);
+  // Chimney + Kurzgesagt rounded rising smoke puffs
+  ctx.fillStyle = '#291c22';
+  ctx.fillRect(w * 0.68, -h - 72, 26, 60);
+  ctx.fillStyle = 'rgba(248, 228, 198, 0.28)';
+  for (let i = 0; i < 4; i++) {
+    const p = ((smokeT * 0.45 + i * 0.25) % 1);
+    const sx = w * 0.68 + 13 + Math.sin(p * 6 + i) * 14 + p * 26;
+    const sy = -h - 78 - p * 95;
+    ctx.globalAlpha = (1 - p) * 0.36;
+    ctx.beginPath(); ctx.arc(sx, sy, 10 + p * 18, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Main house wall with subtle vertical depth gradient
+  const wg = ctx.createLinearGradient(0, -h, w, 0);
+  wg.addColorStop(0, wallCol); wg.addColorStop(1, '#1d141b');
+  ctx.fillStyle = wg;
+  ctx.beginPath(); ctx.roundRect(0, -h, w, h, [6, 6, 0, 0]); ctx.fill();
+
+  // Timber framing beams
+  ctx.strokeStyle = '#191016'; ctx.lineWidth = 6;
+  ctx.strokeRect(4, -h + 4, w - 8, h - 4);
+  ctx.beginPath(); ctx.moveTo(0, -h * 0.5); ctx.lineTo(w, -h * 0.5); ctx.stroke();
+
+  // Steep Gothic Roof with warm sunset rim-light
+  ctx.fillStyle = roofCol;
+  ctx.beginPath(); ctx.moveTo(-20, -h + 4); ctx.lineTo(w * 0.5, -h - 92); ctx.lineTo(w + 20, -h + 4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 206, 138, 0.45)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(w * 0.5, -h - 92); ctx.lineTo(w + 18, -h + 4); ctx.stroke();
+
+  // Arched wooden door
+  ctx.fillStyle = '#181014';
+  ctx.beginPath(); ctx.roundRect(w * 0.16, -86, 46, 86, [23, 23, 0, 0]); ctx.fill();
+
+  // Hanging swinging lantern on wrought-iron bracket!
+  ctx.save(); ctx.translate(w * 0.16 + 56, -96);
+  ctx.strokeStyle = '#181014'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(14, 0); ctx.stroke();
+  ctx.translate(14, 0); ctx.rotate(lanternAngle);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+  const lg = ctx.createRadialGradient(0, 22, 2, 0, 22, 46);
+  lg.addColorStop(0, 'rgba(255, 215, 118, 0.95)'); lg.addColorStop(0.35, 'rgba(255, 165, 65, 0.35)'); lg.addColorStop(1, 'rgba(255,140,40,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 22, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffe59c'; ctx.beginPath(); ctx.roundRect(-6, 14, 12, 16, 4); ctx.fill();
+  ctx.restore();
+
+  // Animated Hinged Mullioned Window! (open = 1 -> warm glowing interior; open = 0 -> shutters slammed!)
+  const open = winOpenArr; // 1 = open, 0 = slammed shut
+  const wx = w * 0.56, wy = -h + 42, ww = 66, wh = 70;
+  // Window glow halo when open
+  if (open > 0.05) {
+    const glow = ctx.createRadialGradient(wx + ww/2, wy + wh/2, 8, wx + ww/2, wy + wh/2, 110);
+    glow.addColorStop(0, `rgba(255, 208, 112, ${0.42 * open})`);
+    glow.addColorStop(1, 'rgba(255, 175, 60, 0)');
+    ctx.fillStyle = glow; ctx.fillRect(wx - 75, wy - 75, ww + 150, wh + 150);
+  }
+  // Window interior
+  ctx.fillStyle = open > 0.05 ? `rgba(255, 216, 130, ${0.22 + 0.78 * open})` : '#130e17';
+  ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [6, 6, 2, 2]); ctx.fill();
+
+  // Panicking silhouetted villager inside window right before slam!
+  if (hasVillager && open > 0.1) {
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [6, 6, 2, 2]); ctx.clip();
+    const panic = 1 - open;
+    const vx = wx + ww * 0.5, vy = wy + wh + 4 + panic * 26;
+    ctx.fillStyle = '#241418';
+    ctx.beginPath(); ctx.arc(vx, vy - 34, 11, 0, Math.PI * 2); ctx.fill(); // head
+    ctx.beginPath(); ctx.roundRect(vx - 14, vy - 22, 28, 28, 10); ctx.fill(); // torso
+    // Panicked waving arms!
+    ctx.strokeStyle = '#241418'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(vx - 11, vy - 16); ctx.lineTo(vx - 24, vy - 34 - Math.sin(smokeT * 24) * 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(vx + 11, vy - 16); ctx.lineTo(vx + 24, vy - 34 + Math.sin(smokeT * 24) * 6); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Mullion crossbars
+  ctx.strokeStyle = '#2a1a1d'; ctx.lineWidth = 4;
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.beginPath(); ctx.moveTo(wx + ww/2, wy); ctx.lineTo(wx + ww/2, wy + wh); ctx.moveTo(wx, wy + wh/2); ctx.lineTo(wx + ww, wy + wh/2); ctx.stroke();
+
+  // LEFT & RIGHT HINGED WOODEN SHUTTERS (physically swing inward as open goes 1 -> 0!)
+  const shutW = ww * 0.5;
+  // Angle maps open=1 -> hinged outward (-0.85), open=0 -> flush closed (+1.0)
+  const flapScale = lerp(1.0, -0.82, open);
+  // Left shutter hinged at wx
+  ctx.save(); ctx.translate(wx, wy); ctx.scale(flapScale, 1);
+  ctx.fillStyle = '#3b211a'; ctx.strokeStyle = '#180e0c'; ctx.lineWidth = 2.5;
+  ctx.fillRect(0, 0, shutW, wh); ctx.strokeRect(0, 0, shutW, wh);
+  ctx.beginPath(); ctx.moveTo(6, 12); ctx.lineTo(shutW - 6, 12); ctx.moveTo(6, wh - 12); ctx.lineTo(shutW - 6, wh - 12); ctx.stroke();
+  ctx.restore();
+  // Right shutter hinged at wx + ww
+  ctx.save(); ctx.translate(wx + ww, wy); ctx.scale(-flapScale, 1);
+  ctx.fillStyle = '#3b211a'; ctx.strokeStyle = '#180e0c'; ctx.lineWidth = 2.5;
+  ctx.fillRect(0, 0, shutW, wh); ctx.strokeRect(0, 0, shutW, wh);
+  ctx.beginPath(); ctx.moveTo(6, 12); ctx.lineTo(shutW - 6, 12); ctx.moveTo(6, wh - 12); ctx.lineTo(shutW - 6, wh - 12); ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// === ARTICULATED 2D KURZGESAGT FOREST DEER (grazes, snaps head up, gallops fully offscreen!) ===
+function drawDeer(x, y, fleeP, t) {
+  if (fleeP >= 0.99) return;
+  ctx.save();
+  const runX = x + fleeP * fleeP * 1250;
+  const leapY = fleeP > 0 ? -Math.abs(Math.sin(fleeP * Math.PI * 5.0)) * 52 : 0;
+  ctx.translate(runX, y + leapY);
+  if (fleeP > 0) ctx.rotate(-0.14 * Math.cos(fleeP * Math.PI * 5.0));
+
+  const legSwing = fleeP > 0 ? Math.sin(t * 24) * 0.72 : 0;
+  ctx.strokeStyle = '#132624'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  const drawLeg = (ox, ang) => {
+    ctx.save(); ctx.translate(ox, -42); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 42); ctx.stroke();
+    ctx.restore();
+  };
+  drawLeg(-22, -legSwing); drawLeg(-14, legSwing * 0.7);
+  drawLeg(18, legSwing); drawLeg(24, -legSwing * 0.7);
+
+  const bg = ctx.createLinearGradient(-30, -76, 30, -34);
+  bg.addColorStop(0, '#c78a52'); bg.addColorStop(1, '#593b2c');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.roundRect(-30, -68, 62, 30, 15); ctx.fill();
+  ctx.fillStyle = '#efe6d5';
+  ctx.beginPath(); ctx.ellipse(-32, -58, 7, 5, -0.4, 0, Math.PI * 2); ctx.fill();
+
+  const neckRot = lerp(0.55 + Math.sin(t * 2.2) * 0.08, -0.35, clamp(fleeP * 4));
+  ctx.save(); ctx.translate(22, -58); ctx.rotate(neckRot);
+  ctx.fillStyle = '#b57b46';
+  ctx.beginPath(); ctx.roundRect(-7, -34, 15, 38, 7); ctx.fill();
+  ctx.translate(4, -34); ctx.rotate(-neckRot * 0.4);
+  ctx.fillStyle = '#d99a5e';
+  ctx.beginPath(); ctx.ellipse(8, 0, 15, 9, 0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff5e0'; ctx.beginPath(); ctx.arc(10, -2, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#efe6d5'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(-10, -26); ctx.moveTo(-6, -16); ctx.lineTo(-16, -20);
+  ctx.moveTo(2, -7); ctx.lineTo(4, -28); ctx.moveTo(3, -18); ctx.lineTo(12, -23); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+// === ARTICULATED 12-PART PALE MAN VECTOR PUPPET (KURZGESAGT × ANCIENT MURAL QUALITY!) ===
+function drawPaleMan(x, groundY, opts) {
+  const { walkPhase, walkAmp, reachAmt, axeRaise, axeCleave, blink, glanceY, windT, splitProg } = opts;
+  ctx.save(); ctx.translate(x, groundY);
+
+  ctx.fillStyle = 'rgba(6, 5, 12, 0.44)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 46 * (1 - splitProg * 0.6), 9, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (splitProg > 0.12) { ctx.restore(); return; }
+
+  const bob = Math.abs(Math.sin(walkPhase)) * 8 * walkAmp;
+  const stride = Math.sin(walkPhase) * 0.48 * walkAmp;
+
+  const drawLeg = (ang, back) => {
+    ctx.save(); ctx.translate(0, -82 - bob); ctx.rotate(ang);
+    ctx.strokeStyle = back ? '#13121e' : '#1e1c2e'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 42); ctx.stroke();
+    const kneeBend = Math.max(0, -ang * 0.85);
+    ctx.translate(0, 42); ctx.rotate(kneeBend);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 38); ctx.stroke();
+    ctx.fillStyle = back ? '#0f0e18' : '#252338';
+    ctx.beginPath(); ctx.roundRect(-5, 32, 19, 9, 4); ctx.fill();
+    ctx.restore();
+  };
+  drawLeg(-stride, true);
+  drawLeg(stride, false);
+
+  ctx.save(); ctx.translate(0, -158 - bob);
+  const lean = walkAmp * 0.07 - axeRaise * 0.12 + axeCleave * 0.28;
+  ctx.rotate(lean);
+
+  const billow = Math.sin(windT * 5.2) * 11 + walkAmp * 18 + axeRaise * 24;
+  ctx.fillStyle = '#25424c';
+  ctx.beginPath();
+  ctx.moveTo(-18, -2); ctx.quadraticCurveTo(-38 - billow, 54, -48 - billow * 1.2, 122);
+  ctx.lineTo(28, 118); ctx.quadraticCurveTo(22, 50, 18, -2); ctx.closePath(); ctx.fill();
+
+  const cg = ctx.createLinearGradient(-34, 0, 26, 120);
+  cg.addColorStop(0, '#26233b'); cg.addColorStop(1, '#110f1c');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4); ctx.quadraticCurveTo(-42 - billow * 0.9, 56, -54 - billow, 126);
+  ctx.quadraticCurveTo(-10, 115, 24, 122); ctx.quadraticCurveTo(28, 50, 20, -4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(143, 220, 211, 0.36)'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(20, -4); ctx.quadraticCurveTo(27, 50, 24, 120); ctx.stroke();
+
+  // Ornate gold mantle collar & clasp
+  ctx.strokeStyle = '#d9984a'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(-18, 0); ctx.quadraticCurveTo(2, 16, 19, 0); ctx.stroke();
+  ctx.fillStyle = '#f2b857';
+  ctx.beginPath(); ctx.arc(4, 9, 5.5, 0, Math.PI * 2); ctx.fill();
+
+  // Back flowing dark hair strands
+  ctx.fillStyle = '#0c0b14';
+  for (let i = 0; i < 5; i++) {
+    const hw = Math.sin(windT * 4.5 + i * 0.85) * 11 + walkAmp * 15;
+    ctx.beginPath();
+    ctx.moveTo(-14 - i * 2, -46);
+    ctx.quadraticCurveTo(-38 - hw - i * 4, -8 + i * 8, -34 - hw * 1.4 - i * 5, 52 + i * 10);
+    ctx.quadraticCurveTo(-18 - hw * 0.6, 18, -4, -38);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Head + Expressive Pale Face + Blinking Heterochromia Eyes
+  ctx.save(); ctx.translate(2, -36);
+  ctx.rotate(glanceY * 0.14);
+  ctx.fillStyle = '#110f1c';
+  ctx.beginPath(); ctx.arc(-2, -4, 26, 0, Math.PI * 2); ctx.fill();
+  const fg = ctx.createLinearGradient(-16, -24, 18, 20);
+  fg.addColorStop(0, '#f7efe0'); fg.addColorStop(1, '#c8d6d8');
+  ctx.fillStyle = fg;
+  ctx.beginPath(); ctx.ellipse(4, 1, 19, 22, 0, 0, Math.PI * 2); ctx.fill();
+  // Subtle forehead mark & sleek dark hair framing
+  ctx.fillStyle = '#110f1c';
+  ctx.beginPath(); ctx.moveTo(-18, -8); ctx.quadraticCurveTo(2, -29, 22, -10); ctx.quadraticCurveTo(4, -15, -9, -2); ctx.closePath(); ctx.fill();
+  const eyeH = Math.max(0.6, 4.4 * (1 - blink));
+  ctx.fillStyle = '#8fdcd3'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.ellipse(1, 0, 4.1, eyeH, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2b857'; ctx.shadowColor = '#f2b857';
+  ctx.beginPath(); ctx.ellipse(13, 0, 4.1, eyeH, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // Articulated Right Arm (+ Reaching Hand or Overhead Crescent Axe Heave!)
+  ctx.save(); ctx.translate(10, 6);
+  let armAng = -stride * 0.55 + 0.15;
+  if (reachAmt > 0) armAng = lerp(armAng, -1.28, reachAmt);
+  if (axeRaise > 0) armAng = lerp(armAng, -3.05, axeRaise);
+  if (axeCleave > 0) armAng = lerp(-3.05, 0.35, axeCleave);
+  ctx.rotate(armAng);
+  ctx.fillStyle = '#1d1b2d';
+  ctx.beginPath(); ctx.roundRect(-6, 0, 13, 46, 6); ctx.fill();
+  ctx.fillStyle = '#f2e8d8';
+  ctx.beginPath(); ctx.ellipse(1, 50, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+  if (reachAmt > 0.2) {
+    const hg = ctx.createRadialGradient(1, 52, 2, 1, 52, 32);
+    hg.addColorStop(0, `rgba(143,220,211,${0.6 * reachAmt})`); hg.addColorStop(1, 'rgba(143,220,211,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(1, 52, 32, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (axeRaise > 0.05 || axeCleave > 0) {
+    ctx.save();
+    ctx.translate(2, 50);
+    ctx.rotate(0.42);
+    ctx.globalAlpha = clamp(axeRaise * 2.5 + axeCleave * 2);
+    ctx.strokeStyle = '#3a2c26'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(106, 0); ctx.stroke();
+    ctx.strokeStyle = '#e8ad52'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(16, 0); ctx.moveTo(74, 0); ctx.lineTo(84, 0); ctx.stroke();
+    ctx.fillStyle = '#ecfaf8'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.moveTo(76, -5);
+    ctx.quadraticCurveTo(116, -54, 138, -2);
+    ctx.quadraticCurveTo(114, 56, 76, 5);
+    ctx.quadraticCurveTo(98, 0, 76, -5);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+  ctx.restore();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+// === ARTICULATED FLOATING LAMB & SNAP-JAW WOLF SPIRITS (SYMMETRIC CENTERED CLIMAX!) ===
+function drawKindredTwins(cx, cy, p, t) {
+  const spread = easeOutBack(clamp(p * 1.45)) * 235;
+  const floatL = Math.sin(t * 3.4) * 12;
+  const floatW = Math.cos(t * 3.8) * 14;
+
+  // Connecting luminous Yin-Yang starlight ring
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.28);
+  ctx.strokeStyle = `rgba(143,220,211,${0.36 * clamp(p * 2)})`;
+  ctx.lineWidth = 2.5; ctx.setLineDash([10, 14]);
+  ctx.beginPath(); ctx.arc(0, 0, spread * 1.04, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]); ctx.restore();
+
+  // --- LEFT: FLOATING SNOW-WHITE LAMB SPIRIT ---
+  ctx.save(); ctx.translate(cx - spread, cy + floatL);
+  const lg = ctx.createRadialGradient(0, 0, 18, 0, 0, 160);
+  lg.addColorStop(0, 'rgba(143, 220, 211, 0.45)'); lg.addColorStop(1, 'rgba(143,220,211,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, 160, 0, Math.PI * 2); ctx.fill();
+  // Graceful white flowing wool body + ribbon tail
+  ctx.fillStyle = '#f6efe4';
+  ctx.beginPath(); ctx.ellipse(0, 36, 34, 52, 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.rotate(Math.sin(t * 4) * 0.06);
+  ctx.beginPath(); ctx.ellipse(-38, -24, 20, 10, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(38, -24, 20, 10, 0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -26, 32, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#181724';
+  ctx.beginPath(); ctx.moveTo(-22, -34); ctx.quadraticCurveTo(0, -48, 22, -34); ctx.lineTo(15, -8); ctx.lineTo(0, 2); ctx.lineTo(-15, -8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8fdcd3'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.ellipse(-9, -24, 5.5, 3, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(9, -24, 5.5, 3, 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+  // Luminous Spirit Bow floating beside Lamb!
+  ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 4.5; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.arc(42, 12, 50, -1.2, 1.2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(239,248,246,0.8)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(60, -35); ctx.lineTo(60, 59); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // --- RIGHT: ARTICULATED SNAP-JAW BLACK WOLF SPIRIT ---
+  ctx.save(); ctx.translate(cx + spread, cy + floatW);
+  const wg = ctx.createRadialGradient(0, 0, 18, 0, 0, 170);
+  wg.addColorStop(0, 'rgba(229, 169, 76, 0.4)'); wg.addColorStop(1, 'rgba(229,169,76,0)');
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, 170, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#141320';
+  for (let i = 0; i < 6; i++) {
+    const sx = 26 + i * 24, sy = Math.sin(t * 7 + i * 0.9) * 16 + i * 4;
+    ctx.beginPath(); ctx.arc(sx, sy, 36 - i * 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#141320';
+  ctx.beginPath(); ctx.moveTo(-20, -34); ctx.lineTo(-4, -80); ctx.lineTo(16, -38); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(4, -36); ctx.lineTo(30, -76); ctx.lineTo(34, -30); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -14, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2e8d5';
+  ctx.beginPath(); ctx.moveTo(-46, -16); ctx.quadraticCurveTo(-20, -52, 22, -36); ctx.lineTo(16, -4); ctx.lineTo(-38, -2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f0a846'; ctx.shadowColor = '#f0a846'; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.ellipse(-16, -24, 7.5, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  const jawAng = -0.15 - Math.abs(Math.sin(t * 6.5)) * 0.44;
+  ctx.save(); ctx.translate(4, 2); ctx.rotate(jawAng);
+  ctx.fillStyle = '#141320';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-46, 15); ctx.lineTo(-36, 28); ctx.lineTo(12, 18); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff6e6';
+  ctx.beginPath(); ctx.moveTo(-40, 13); ctx.lineTo(-34, 0); ctx.lineTo(-28, 11); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-24, 9); ctx.lineTo(-18, -2); ctx.lineTo(-12, 8); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+// === MASTER FRAME RENDERER (CONTINUOUS 15.8s REAL 2D ANIMATION) ===
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  const groundY = 565;
+
+  // --- CAMERA & WORLD COORDINATE CHOREOGRAPHY (PERFECTLY FRAMED AT EVERY SECOND!) ---
+  const zoomOutP = easeInOutCubic(clamp((t - 1.2) / 1.7));
+  const camZoom = lerp(2.55, 1.0, zoomOutP) + (t > 11.4 && t < 13.45 ? smoothstep(11.4, 13.3, t) * 0.22 : 0);
+
+  // Pale Man walks continuously from wx=260 -> wx=2080 (past forest into snowy clearing!)
+  const walkP = smoothstep(2.6, 11.2, t);
+  const heroWX = lerp(260, 2080, walkP);
+  const walkAmp = (t >= 2.6 && t <= 11.1) ? Math.sin(clamp((t - 2.6) / 0.4) * Math.PI * 0.5) * (1 - clamp((t - 10.6) / 0.5)) : 0;
+
+  // Screen X anchor for Hero: 50% (t=0 closeup) -> 32% (walking village/forest) -> BACK TO 50% DEAD CENTER (t>=11.4 axe/split!)
+  const walkOffset = smoothstep(2.6, 4.2, t) * (1 - smoothstep(10.6, 11.8, t));
+  const heroScreenX = lerp(W * 0.50, W * 0.32, walkOffset);
+  const camX = heroWX - heroScreenX;
+
+  // During close-up (zoomOutP=0), center camera vertically on Pale Man's head (groundY - 190 = 375), which is +15 below H/2=360!
+  const focusY = lerp(groundY - 190, H * 0.5, zoomOutP);
+
+  let shake = 0;
+  [5.15, 5.85, 6.55].forEach(st => { if (t >= st && t < st + 0.18) shake = Math.max(shake, (1 - (t - st) / 0.18) * 7); });
+  if (t >= 13.45 && t < 13.95) shake = (1 - (t - 13.45) / 0.5) * 22;
+  const shX = shake ? (Math.sin(t * 95) * shake) : 0;
+  const shY = shake ? (Math.cos(t * 112) * shake) : 0;
+
+  const pSun = smoothstep(1.6, 3.2, t);
+  const pFor = smoothstep(7.2, 8.8, t);
+  const pIce = smoothstep(10.6, 12.0, t);
+  const pSplit = smoothstep(13.42, 13.6, t);
+
+  let topCol = lerpRGB([20, 15, 42], [68, 30, 44], pSun);
+  let midCol = lerpRGB([46, 31, 78], [198, 92, 58], pSun);
+  let botCol = lerpRGB([26, 20, 44], [246, 184, 108], pSun);
+  if (pFor > 0) {
+    topCol = lerpRGB([68, 30, 44], [14, 38, 36], pFor);
+    midCol = lerpRGB([198, 92, 58], [32, 88, 78], pFor);
+    botCol = lerpRGB([246, 184, 108], [98, 174, 154], pFor);
+  }
+  if (pIce > 0) {
+    topCol = lerpRGB([14, 38, 36], [10, 15, 26], pIce);
+    midCol = lerpRGB([32, 88, 78], [22, 36, 52], pIce);
+    botCol = lerpRGB([98, 174, 154], [46, 70, 92], pIce);
+  }
+  if (pSplit > 0) { topCol = '#090b14'; midCol = '#141928'; botCol = '#1c1824'; }
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, topCol); sky.addColorStop(0.55, midCol); sky.addColorStop(1, botCol);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Camera Transform centered cleanly on (W/2, focusY)!
+  ctx.save();
+  ctx.translate(W * 0.5 + shX, H * 0.5 + shY);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W * 0.5, -focusY);
+
+  // --- CELESTIAL SUN / MOON & STYLIZED CLOUDS (Parallax 0.12) ---
+  const sunX = 960 - camX * 0.08;
+  const sunY = lerp(210, 290, pSun) - pIce * 110;
+  const orbG = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 210);
+  orbG.addColorStop(0, pIce > 0.5 ? 'rgba(180,235,245,0.5)' : 'rgba(255,232,165,0.65)');
+  orbG.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = orbG; ctx.beginPath(); ctx.arc(sunX, sunY, 210, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = pIce > 0.5 ? '#dff6fa' : '#fff0c4';
+  ctx.beginPath(); ctx.arc(sunX, sunY, 44, 0, Math.PI * 2); ctx.fill();
+
+  CLOUDS.forEach(c => {
+    const cx = c.wx - camX * 0.15 + t * 14;
+    drawRoundedCloud(cx, c.y, c.s,
+      pIce > 0.5 ? 'rgba(130,165,185,0.22)' : 'rgba(255,220,175,0.22)',
+      pIce > 0.5 ? 'rgba(180,235,245,0.2)' : 'rgba(255,210,130,0.28)');
+  });
+
+  // --- FAR MOUNTAIN SILHOUETTES (Parallax 0.25) ---
+  const mOff = -camX * 0.25;
+  ctx.fillStyle = pFor > 0.5 ? '#122e2b' : (pIce > 0.5 ? '#131d2b' : '#3a2034');
+  ctx.beginPath(); ctx.moveTo(-400, H);
+  for (let i = -2; i <= 14; i++) {
+    const mx = mOff + i * 240;
+    const mh = 340 + Math.sin(i * 1.9) * 85;
+    ctx.lineTo(mx, mh); ctx.lineTo(mx + 120, mh + 65);
+  }
+  ctx.lineTo(W + 600, H); ctx.closePath(); ctx.fill();
+
+  // --- EMERALD FOREST VOLUMETRIC GOD RAYS (x = 1280..1920) ---
+  if (pFor > 0.05 && pIce < 0.95) {
+    ctx.save(); ctx.globalAlpha = pFor * (1 - pIce) * 0.18;
+    ctx.fillStyle = '#b4f5e4';
+    for (let i = 0; i < 5; i++) {
+      const rx = 1320 + i * 145 - camX;
+      ctx.beginPath(); ctx.moveTo(rx, -60); ctx.lineTo(rx + 68, -60); ctx.lineTo(rx - 150, H); ctx.lineTo(rx - 240, H); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // --- MIDGROUND VILLAGE HOUSES WITH SPRING-HINGED SHUTTERS (worldX = 560, 810, 1050) ---
+  const shutterOpen = (slamT) => {
+    if (t < slamT) return 1;
+    const u = clamp((t - slamT) / 0.22);
+    // Physical spring overshoot bounce on shutter slam!
+    return Math.max(0, 1 - easeOutBack(u));
+  };
+  const lantSw = Math.sin(t * 2.6) * 0.16;
+  drawHouse(560 - camX, groundY, 195, 225, '#471e26', '#693430', shutterOpen(5.15), lantSw, t, false);
+  drawHouse(795 - camX, groundY, 210, 260, '#592428', '#7d3f34', shutterOpen(5.85), -lantSw * 1.1, t + 1.2, true);
+  drawHouse(1045 - camX, groundY, 185, 210, '#3e1b24', '#5c2c2a', shutterOpen(6.55), lantSw * 0.9, t + 2.5, false);
+
+  // --- EMERALD FOREST STYLIZED TREES (Kurzgesagt layered canopies, worldX = 1310..1960) ---
+  for (let i = 0; i < 8; i++) {
+    const tx = 1300 + i * 95 - camX;
+    const th = 220 + (i % 3) * 58;
+    const sway = Math.sin(t * 1.8 + i) * 5;
+    ctx.fillStyle = '#152423';
+    ctx.fillRect(tx - 9, groundY - th * 0.55, 18, th * 0.55);
+    ctx.fillStyle = i % 2 === 0 ? '#1b4a42' : '#256155';
+    ctx.beginPath(); ctx.arc(tx + sway, groundY - th * 0.65, 58 + (i % 3) * 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(143,220,211,0.16)';
+    ctx.beginPath(); ctx.arc(tx + sway + 16, groundY - th * 0.72, 26, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // --- ARTICULATED FOREST DEER & FLAPPING BIRDS (Flee dynamically ahead of hero!) ---
+  const fleeP = smoothstep(8.2, 10.4, t);
+  drawDeer(1840 - camX, groundY, fleeP, t);
+
+  // 7 Flapping 2D Birds launching off tree branches!
+  BIRDS.forEach(b => {
+    const bp = clamp((t - 8.2) / 2.2);
+    const bx = b.wx0 - camX + bp * b.vx * 1.6;
+    const by = b.y0 + bp * b.vy * 1.6 + Math.sin(t * 9 + b.ph) * 8;
+    const flap = bp > 0 ? Math.sin(t * 24 + b.ph) * 14 : Math.sin(t * 3 + b.ph) * 2;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(b.s, b.s);
+    ctx.fillStyle = '#101d1f';
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#efe6d5'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2, -1); ctx.quadraticCurveTo(-12, -10 - flap, -22, -4 - flap);
+    ctx.moveTo(2, -1); ctx.quadraticCurveTo(12, -10 - flap, 22, -4 - flap); ctx.stroke();
+    ctx.restore();
+  });
+
+  // --- GROUND PLANE & INTERACTIVE WITHERING WILDFLOWERS (Wither behind Pale Man's footsteps!) ---
+  const gg = ctx.createLinearGradient(0, groundY, 0, H);
+  gg.addColorStop(0, pIce > 0.5 ? '#1c2a38' : '#261e29');
+  gg.addColorStop(1, '#0d0b14');
+  ctx.fillStyle = gg; ctx.fillRect(-400, groundY, W + 800, H - groundY + 120);
+  // Cobblestone road highlights
+  ctx.fillStyle = 'rgba(239, 230, 213, 0.08)';
+  for (let i = 0; i < 30; i++) {
+    const rx = i * 90 - (camX % 90);
+    ctx.beginPath(); ctx.roundRect(rx, groundY + 12 + (i % 3) * 14, 48, 7, 3); ctx.fill();
+  }
+
+  // Interactive Wildflowers: vibrant warm gold BEFORE Pale Man passes, physically droop & turn ash-grey AS HE STEPS PAST!
+  FLOWERS.forEach(f => {
+    const fx = f.wx - camX;
+    if (fx < -40 || fx > W + 40) return;
+    const wProg = smoothstep(f.wx - 45, f.wx + 35, heroWX); // 0 = alive, 1 = withered!
+    ctx.save(); ctx.translate(fx, groundY + 4);
+    const droop = f.lean + wProg * 0.95;
+    ctx.strokeStyle = wProg > 0.5 ? '#4c545e' : '#5aa67d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(droop * 14, -f.h * 0.6, droop * 24, -f.h * (1 - wProg * 0.35)); ctx.stroke();
+    const px = droop * 24, py = -f.h * (1 - wProg * 0.35);
+    ctx.fillStyle = wProg > 0.5 ? '#5c6570' : f.color;
+    ctx.beginPath(); ctx.arc(px, py, 5.5 * (1 - wProg * 0.3), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  // --- HERO 12-PART RIGGED PALE MAN PUPPET ---
+  const blink = (Math.sin(t * 2.1) > 0.96 || (t < 0.35)) ? clamp((t < 0.35 ? 1 - t / 0.35 : (Math.sin(t * 2.1) - 0.96) * 25)) : 0;
+  const reachAmt = smoothstep(4.4, 5.0, t) * (1 - smoothstep(6.7, 7.3, t));
+  const axeRaise = smoothstep(11.9, 12.9, t);
+  const axeCleave = smoothstep(13.28, 13.48, t);
+  const splitProg = smoothstep(13.45, 14.5, t);
+  const glanceY = t > 11.1 && t < 12.0 ? 0.65 : (reachAmt > 0 ? -0.15 : 0);
+
+  drawPaleMan(heroWX - camX, groundY, {
+    walkPhase: t * (Math.PI / BEAT) * 1.15,
+    walkAmp,
+    reachAmt,
+    axeRaise,
+    axeCleave,
+    blink,
+    glanceY,
+    windT: t,
+    splitProg
+  });
+
+  // --- 13.45s AXE CLEAVE LIGHTNING FISSURE + FLYING SHARDS + ARTICULATED LAMB & WOLF TWINS! ---
+  const splitCenterX = heroWX - camX;
+  const splitCenterY = groundY - 125;
+  if (t >= 13.42 && t < 14.1) {
+    const sp = 1 - (t - 13.42) / 0.68;
+    ctx.save(); ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 6 * sp; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.moveTo(splitCenterX, 0); ctx.lineTo(splitCenterX - 8, H * 0.5); ctx.lineTo(splitCenterX + 6, H); ctx.stroke();
+    ctx.restore();
+  }
+  if (t >= 13.45) {
+    const dtS = t - 13.45;
+    // Flying porcelain shards with gravity!
+    if (dtS < 1.8) {
+      SHARDS.forEach(s => {
+        const sx = splitCenterX + s.vx * dtS;
+        const sy = splitCenterY + s.vy * dtS + 260 * dtS * dtS;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(s.rot + dtS * 7);
+        ctx.globalAlpha = clamp(1 - dtS / 1.6);
+        ctx.fillStyle = s.col;
+        ctx.beginPath(); ctx.moveTo(0, -s.sz); ctx.lineTo(s.sz * 0.7, s.sz * 0.6); ctx.lineTo(-s.sz * 0.6, s.sz * 0.4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    }
+    // Articulated Lamb & Snap-Jaw Wolf Spirits!
+    drawKindredTwins(splitCenterX, splitCenterY - 25, dtS / 1.2, t);
+  }
+
+  // --- SNOWFLAKES IN GLACIAL ACT (t > 10.6s) ---
+  if (t > 10.4) {
+    const sa = clamp((t - 10.4) / 1.0) * (1 - clamp((t - 14.2) / 1.0) * 0.5);
+    ctx.fillStyle = `rgba(232, 246, 252, ${0.72 * sa})`;
+    for (let i = 0; i < 48; i++) {
+      const sx = ((i * 97 + t * 90) % (W + 80)) - 40;
+      const sy = ((i * 63 + t * 115) % H);
+      ctx.beginPath(); ctx.arc(sx, sy, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.restore(); // end camera transform
+
+  // --- FINAL TITLE SPRING POP (14.4..15.8s) ---
+  if (t >= 14.3) {
+    const tp = easeOutBack(clamp((t - 14.3) / 0.55));
+    ctx.save(); ctx.translate(W * 0.5, H * 0.19); ctx.scale(tp, tp);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e6';
+    ctx.shadowColor = 'rgba(143,220,211,0.6)'; ctx.shadowBlur = 18;
+    ctx.font = '700 46px "Noto Serif CJK SC", "Songti SC", serif';
+    ctx.fillText('双 生 之 灵  ·  千 珏', 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#f0b65a'; ctx.font = '600 16px ui-sans-serif, system-ui, sans-serif';
+    ctx.fillText('15 秒 2D 扁平骨骼动效标杆样片', 0, 32);
+    ctx.restore();
+  }
+
+  // --- IVORY SPLIT FLASH & CINEMA VIGNETTE ---
+  if (t >= 13.45 && t < 13.85) {
+    ctx.fillStyle = `rgba(255, 250, 238, ${(1 - (t - 13.45) / 0.4) * 0.88})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.68);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(6,5,12,0.52)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  // --- SUBTITLES & HUD BELOW VIDEO ---
+  let sub = '你有没有想过——连死神千珏，也会怕孤单。', acc = true, lbl = '① 特写睁眼 → 无缝拉出全身古道';
+  if (t >= 2.8 && t < 5.0) { sub = '很久以前，千珏还只是一个苍白的男人。\n他走过之处，鲜花低头枯萎。'; acc = false; lbl = '② 88 BPM 骨骼迈步 + 脚步枯萎花草'; }
+  else if (t >= 5.0 && t < 7.8) { sub = '他只想伸手打个招呼——\n整条街的木窗“啪、啪、啪”全在他面前钉死！'; acc = true; lbl = '② 抬手互动 + 村民惊逃 + 铰链弹簧拍窗'; }
+  else if (t >= 7.8 && t < 11.2) { sub = '连林子里的麋鹿与飞鸟，\n也在他踏入的一刻惊恐逃散。'; acc = false; lbl = '③ 翡翠丁达尔光林 + 骨骼小鹿跃逃 + 群鸟扑翼'; }
+  else if (t >= 11.2 && t < 13.45) { sub = '他实在……太孤单了。\n于是他高举新月巨斧，对准自己的正中央——'; acc = false; lbl = '④ 真空静音 + 双臂高举巨斧蓄力'; }
+  else if (t >= 13.45) { sub = '亲手把自己劈成了两半！\n只为了从此以后，永远都有一个朋友。'; acc = true; lbl = '④ 闪电劈裂 + 羊灵与开合獠牙狼灵诞生！'; }
+
+  subEl.textContent = sub;
+  subEl.className = 'sub' + (acc ? ' accent' : '');
+  phaseLabel.textContent = lbl;
+
+  const pct = (t / DURATION) * 100;
+  fillEl.style.width = pct + '%';
+  thumbEl.style.left = pct + '%';
+  tcEl.textContent = `${t.toFixed(1).padStart(4,'0')}s / ${DURATION.toFixed(1)}s`;
+}
+
+function tick(now) {
+  if (!lastPerf) lastPerf = now;
+  const dt = Math.min(0.05, (now - lastPerf) / 1000);
+  lastPerf = now;
+  if (playing) {
+    curTime += dt;
+    if (curTime >= DURATION) { curTime = DURATION; playing = false; playBtn.textContent = '▶ 重播'; }
+    else updateAudio(curTime);
+  }
+  render(curTime);
+  requestAnimationFrame(tick);
+}
+
+function toggle() {
+  initAudio();
+  if (curTime >= DURATION) { curTime = 0; firedEvents.clear(); lastBeat = -1; }
+  playing = !playing;
+  overlay.classList.add('hidden');
+  playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+}
+function jump(t) {
+  initAudio();
+  curTime = clamp(t, 0, DURATION);
+  firedEvents.clear(); lastBeat = Math.floor(curTime / BEAT) - 1;
+  // Mark earlier one-shots so they don't replay retroactively
+  if (curTime > 0.5) firedEvents.add('open');
+  if (curTime > 5.3) firedEvents.add('sh1');
+  if (curTime > 6.0) firedEvents.add('sh2');
+  if (curTime > 6.7) firedEvents.add('sh3');
+  if (curTime > 9.0) firedEvents.add('birds');
+  if (curTime > 12.3) firedEvents.add('hoist');
+  if (curTime > 13.6) firedEvents.add('split');
+  overlay.classList.add('hidden'); playing = true; playBtn.textContent = '⏸ 暂停';
+}
+
+stage.addEventListener('click', toggle);
+playBtn.addEventListener('click', toggle);
+restartBtn.addEventListener('click', () => jump(0));
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  if (master) master.gain.value = muted ? 0 : 0.9;
+  muteBtn.textContent = muted ? '🔇 已静音' : '🔊 声音开';
+});
+document.querySelectorAll('.jmp').forEach(b => b.addEventListener('click', () => jump(parseFloat(b.dataset.t))));
+scrub.addEventListener('click', (e) => {
+  const r = scrub.getBoundingClientRect();
+  jump(clamp((e.clientX - r.left) / r.width) * DURATION);
+});
+
+render(0.9); // Start preview thumbnail showing Pale Man's crisp close-up eyes!
+curTime = 0;
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

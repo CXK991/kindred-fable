@@ -1,0 +1,32 @@
+{
+  "name": "fable-remotion-template",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "audio": "node scripts/generate-audio.mjs",
+    "audio:ep01": "node scripts/generate-ep01-audio.mjs",
+    "vectorize": "python3 scripts/vectorize-assets.py",
+    "studio": "remotion studio src/index.ts",
+    "render:animatic": "remotion render src/index.ts KindredAnimatic-16x9 out/ep01-kindred-blackscreen-animatic.mp4",
+    "render:minute1:16x9": "remotion render src/index.ts KindredEp01Minute1-16x9 out/ep01-kindred-minute1-full-16x9.mp4",
+    "render:minute1:9x16": "remotion render src/index.ts KindredEp01Minute1-9x16 out/ep01-kindred-minute1-full-9x16.mp4",
+    "render:16x9": "remotion render src/index.ts KindredFableV2-16x9 out/kindred-fable-v2-vector-16x9.mp4",
+    "render:9x16": "remotion render src/index.ts KindredFableV2-9x16 out/kindred-fable-v2-vector-9x16.mp4",
+    "render:v1:16x9": "remotion render src/index.ts KindredFable-16x9 out/kindred-fable-16x9.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/cli": "^4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}

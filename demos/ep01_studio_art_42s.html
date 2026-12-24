@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EP01《千珏》42秒 · 绘本级精修 2D 骨骼动画</title>
+<style>
+  :root {
+    --bg: #0b0a10;
+    --panel: #14131e;
+    --border: rgba(239, 230, 213, 0.14);
+    --text: #f3ebdd;
+    --muted: rgba(239, 230, 213, 0.62);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 4px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 365px;
+    background: #080710;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.72);
+    cursor: pointer;
+  }
+  canvas#c {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .sub-wrap {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 11px;
+    padding: 0 32px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .sub {
+    display: inline-block;
+    font-size: clamp(14.5px, 2.02vw, 18.8px);
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.44;
+    color: #fff8ec;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.98), 0 0 16px rgba(0,0,0,0.9), 0 1px 2px #000;
+    white-space: pre-line;
+  }
+  .sub.accent {
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(143, 220, 211, 0.85), 0 2px 8px #000;
+  }
+  .sub.whisper {
+    font-style: italic;
+    font-weight: 500;
+    color: #d6f2ee;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: radial-gradient(circle at center, rgba(10,8,20,0.16), rgba(5,4,10,0.58));
+    transition: opacity 0.25s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .play-pill {
+    padding: 10px 24px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f2ba60, #8fdcd3);
+    color: #120e18;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 13.5px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.55), 0 0 24px rgba(242,186,96,0.42);
+  }
+  .overlay-sub {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11px;
+    color: #f6efe2;
+    text-shadow: 0 1px 6px #000;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .row { display: flex; align-items: center; gap: 7px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(239,230,213,0.06);
+    color: var(--text);
+    padding: 3.5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(239,230,213,0.14); }
+  .btn.primary {
+    background: rgba(242, 186, 96, 0.22);
+    border-color: rgba(242, 186, 96, 0.65);
+    color: #ffebc5;
+    font-weight: 700;
+    min-width: 62px;
+  }
+  .scrub { flex: 1; height: 16px; display: flex; align-items: center; position: relative; cursor: pointer; }
+  .track {
+    width: 100%; height: 5px; border-radius: 999px;
+    background: linear-gradient(90deg, #3c2a6b 0%, #e68c4a 22%, #686d78 48%, #2e8a78 62%, #d49e54 76%, #2a475e 84%, #0f121c 89%, #8fdcd3 96%, #e8b058 100%);
+    overflow: hidden; position: relative;
+  }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255,255,255,0.45); }
+  .thumb {
+    position: absolute; left: 0%; width: 11px; height: 11px; border-radius: 50%;
+    background: #fff6e6; border: 2px solid #0b0a10; transform: translateX(-50%);
+  }
+  .tc { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--muted); min-width: 78px; text-align: right; }
+  .meta { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); gap: 8px; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="sub-wrap"><div class="sub" id="sub">你有没有想过——连死神千珏，也会怕孤单。</div></div>
+    <div class="overlay" id="overlay">
+      <div class="play-pill">▶ 播放 42 秒 · 绘本精修版 2D 骨骼动画</div>
+      <div class="overlay-sub">纸纹肌理 × 瓦片石基古村与水洼倒影 × 雕刻古林森鹿 × 高挑雕花骨骼主角 × 流光双生</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button class="btn primary" id="playBtn">▶ 播放</button>
+      <button class="btn" id="muteBtn">🔊 声音开</button>
+      <div class="scrub" id="scrub">
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <div class="thumb" id="thumb"></div>
+      </div>
+      <div class="tc" id="tc">00.0s / 43.5s</div>
+      <button class="btn" id="restartBtn">↺ 重播</button>
+    </div>
+    <div class="meta">
+      <span id="phaseLabel">① 慢镜睁眼 · 绘本精修版</span>
+      <div class="chips">
+        <button class="btn jmp" data-t="0">① 睁眼 0s</button>
+        <button class="btn jmp" data-t="6.5">② 温暖古村 6.5s</button>
+        <button class="btn jmp" data-t="15.2">③ 伸手被拒 15.2s</button>
+        <button class="btn jmp" data-t="23.2">④ 光林森鹿 23.2s</button>
+        <button class="btn jmp" data-t="30.2">⑤ 日月千年 30.2s</button>
+        <button class="btn jmp" data-t="35.8">⑥ 真空自劈 35.8s</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 720;
+const DURATION = 43.5;
+const BPM = 76;
+const BEAT = 60 / BPM;
+
+const stage = document.getElementById('stage');
+const overlay = document.getElementById('overlay');
+const playBtn = document.getElementById('playBtn');
+const muteBtn = document.getElementById('muteBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scrub = document.getElementById('scrub');
+const fillEl = document.getElementById('fill');
+const thumbEl = document.getElementById('thumb');
+const tcEl = document.getElementById('tc');
+const subEl = document.getElementById('sub');
+const phaseLabel = document.getElementById('phaseLabel');
+
+const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function lerpRGB(c1, c2, t) {
+  return `rgb(${Math.round(lerp(c1[0],c2[0],t))},${Math.round(lerp(c1[1],c2[1],t))},${Math.round(lerp(c1[2],c2[2],t))})`;
+}
+
+// === PROCEDURAL HAND-CRAFTED PARCHMENT / FILM GRAIN PATTERN (Eliminates flat digital look!) ===
+const grainCanvas = document.createElement('canvas');
+grainCanvas.width = 160; grainCanvas.height = 160;
+const gctx = grainCanvas.getContext('2d');
+const gImg = gctx.createImageData(160, 160);
+for (let i = 0; i < gImg.data.length; i += 4) {
+  const v = 115 + Math.floor((Math.sin(i * 12.9898) * 43758.5453 % 1) * 45);
+  gImg.data[i] = v; gImg.data[i+1] = v - 4; gImg.data[i+2] = v - 10; gImg.data[i+3] = 24;
+}
+gctx.putImageData(gImg, 0, 0);
+const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+// === UNIFIED LEITMOTIF + CONTINUOUS CROSSFADING AMBIENT CINEMA AUDIO ===
+let actx = null, master = null, revBus = null, nBuf = null;
+let windGain = null, windFilt = null, padGain = null;
+let playing = false, muted = false, curTime = 0, lastPerf = 0;
+let fired = new Set(), lastBeat = -1;
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  actx = new AC();
+  master = actx.createGain(); master.gain.value = muted ? 0 : 0.92;
+  const comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -13; comp.ratio.value = 3.5;
+  comp.connect(master); master.connect(actx.destination);
+  master._comp = comp;
+
+  const irLen = Math.floor(actx.sampleRate * 2.6);
+  const ir = actx.createBuffer(2, irLen, actx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3.3) * 0.42;
+  }
+  const conv = actx.createConvolver(); conv.buffer = ir;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900;
+  revBus = actx.createGain(); revBus.gain.value = 0.48;
+  revBus.connect(conv); conv.connect(lp); lp.connect(comp);
+
+  const nl = actx.sampleRate * 3;
+  nBuf = actx.createBuffer(1, nl, actx.sampleRate);
+  const nd = nBuf.getChannelData(0);
+  for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
+
+  const wSrc = actx.createBufferSource(); wSrc.buffer = nBuf; wSrc.loop = true;
+  windFilt = actx.createBiquadFilter(); windFilt.type = 'bandpass'; windFilt.frequency.value = 380; windFilt.Q.value = 1.6;
+  windGain = actx.createGain(); windGain.gain.value = 0.0001;
+  wSrc.connect(windFilt); windFilt.connect(windGain); windGain.connect(comp); wSrc.start();
+
+  const p1 = actx.createOscillator(), p2 = actx.createOscillator();
+  p1.type = 'sine'; p2.type = 'triangle'; p1.frequency.value = 73.42; p2.frequency.value = 110.0;
+  const pLp = actx.createBiquadFilter(); pLp.type = 'lowpass'; pLp.frequency.value = 270;
+  padGain = actx.createGain(); padGain.gain.value = 0.0001;
+  p1.connect(pLp); p2.connect(pLp); pLp.connect(padGain); padGain.connect(comp);
+  p1.start(); p2.start();
+}
+
+function out(node, pan=0, wet=0.4) {
+  const dest = master._comp;
+  if (actx.createStereoPanner) {
+    const p = actx.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(dest);
+    if (wet > 0) { const wg = actx.createGain(); wg.gain.value = wet; p.connect(wg); wg.connect(revBus); }
+  } else { node.connect(dest); if (wet > 0) node.connect(revBus); }
+}
+
+function motifNote(freq, dur=1.6, gain=0.14, pan=0, bright=1.0, delay=0) {
+  if (!actx || muted) return;
+  const now = actx.currentTime + delay;
+  const o1 = actx.createOscillator(), o2 = actx.createOscillator();
+  o1.type = 'sine'; o2.type = 'triangle';
+  o1.frequency.setValueAtTime(freq, now); o2.frequency.setValueAtTime(freq * 2, now);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(1250 * bright, now); lp.frequency.exponentialRampToValueAtTime(320 * bright, now + dur);
+  const g1 = actx.createGain(), g2 = actx.createGain();
+  g1.gain.setValueAtTime(0.0001, now); g1.gain.linearRampToValueAtTime(gain, now + 0.018); g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  g2.gain.setValueAtTime(0.0001, now); g2.gain.linearRampToValueAtTime(gain * 0.16 * bright, now + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.45);
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g1); out(g1, pan, 0.58);
+  o1.start(now); o2.start(now); o1.stop(now + dur + 0.06); o2.stop(now + dur + 0.06);
+}
+
+function softPulse(gain=0.25) {
+  if (!actx || muted) return;
+  const now = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(92, now); o.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+  g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(gain, now + 0.012); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+  o.connect(g); out(g, 0, 0.15); o.start(now); o.stop(now + 0.3);
+}
+
+function foley(dur, freq, q=1.8, gain=0.22, type='bandpass', pan=0, delay=0, wet=0.25) {
+  if (!actx || muted || !nBuf) return;
+  const now = actx.currentTime + delay, src = actx.createBufferSource(); src.buffer = nBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, now); f.Q.value = q;
+  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(gain, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(f); f.connect(g); out(g, pan, wet); src.start(now); src.stop(now + dur + 0.05);
+}
+
+const MOTIF = [293.66, 349.23, 440.0, 329.63, 293.66, 261.63, 293.66, 220.0];
+
+function updateAudio(t) {
+  if (!playing || !actx) return;
+  const now = actx.currentTime;
+  let tw = 0.024, tf = 360, tp = 0.07;
+  if (t >= 6.5 && t < 19.5) { tw = 0.018; tf = 440; tp = 0.09; }
+  else if (t >= 19.5 && t < 23.0) { tw = 0.012; tf = 280; tp = 0.035; }
+  else if (t >= 23.0 && t < 30.2) { tw = 0.032; tf = 620; tp = 0.075; }
+  else if (t >= 30.2 && t < 35.8) { tw = 0.075; tf = 540; tp = 0.06; }
+  else if (t >= 35.8 && t < 39.1) { tw = 0.022; tf = 290; tp = 0.005; }
+  else if (t >= 39.1) { tw = 0.018; tf = 460; tp = 0.11; }
+  windGain.gain.setTargetAtTime(muted ? 0.0001 : tw, now, 0.35);
+  windFilt.frequency.setTargetAtTime(tf, now, 0.35);
+  padGain.gain.setTargetAtTime(muted ? 0.0001 : tp, now, 0.35);
+
+  const b = Math.floor(t / BEAT);
+  if (b !== lastBeat) {
+    lastBeat = b;
+    const isHeartbreak = (t >= 19.5 && t < 22.8), isVac = (t >= 35.6 && t < 39.1), isMill = (t >= 30.2 && t < 35.6);
+    if (t >= 0.8 && !isVac && t < 41.5) {
+      if (!isHeartbreak) {
+        if (b % 2 === 0) softPulse(isMill ? 0.2 : 0.25);
+        else foley(0.038, 3200, 2.2, 0.055, 'bandpass', 0.25, 0, 0.16);
+      }
+      const n = MOTIF[b % MOTIF.length];
+      if (isHeartbreak) { if (b % 2 === 0) motifNote(n, 2.2, 0.09, 0, 0.75); }
+      else if (isMill) motifNote(n * 2, 1.5, 0.11, (b % 2 ? 0.38 : -0.38), 1.55);
+      else if (t >= 39.2) { motifNote(n, 2.0, 0.11, -0.4, 1.0); motifNote(n * 1.5, 2.1, 0.08, 0.4, 1.25); }
+      else motifNote(n, 1.5, 0.13, (b % 2 ? 0.28 : -0.28), 0.95);
+      if (b % 4 === 0 && !isHeartbreak) motifNote(146.83, 2.4, 0.14, 0, 0.7);
+      if ((t >= 11.4 && t < 15.7) || (t >= 22.8 && t < 29.8)) foley(0.065, 860, 1.1, 0.085, 'bandpass', -0.1, 0, 0.12);
+    } else if (isVac && b % 2 === 0) softPulse(0.16);
+  }
+  const fire = (id, cond, fn) => { if (cond && !fired.has(id)) { fired.add(id); fn(); } };
+  fire('open', t >= 0.85, () => { motifNote(293.66, 3.2, 0.2, 0, 1.0); motifNote(587.33, 2.6, 0.09, 0, 1.3); softPulse(0.32); });
+  fire('sh1', t >= 17.8, () => { foley(0.11, 760, 2.0, 0.42, 'bandpass', -0.45); softPulse(0.3); });
+  fire('sh2', t >= 18.6, () => { foley(0.11, 900, 2.2, 0.44, 'bandpass', 0.0); softPulse(0.32); });
+  fire('sh3', t >= 19.4, () => { foley(0.13, 660, 2.0, 0.46, 'bandpass', 0.45); softPulse(0.35); });
+  fire('birds', t >= 26.0, () => {
+    for (let i = 0; i < 6; i++) foley(0.15, 1450 + i * 240, 1.6, 0.13, 'bandpass', -0.55 + i * 0.24, i * 0.09);
+    foley(0.14, 420, 1.0, 0.2, 'lowpass', 0.35, 0.05);
+  });
+  fire('cycleChime', t >= 30.4, () => [587.33, 698.46, 880.0, 659.25].forEach((f, i) => motifNote(f, 1.8, 0.08, (i - 1.5) * 0.3, 1.5, i * 0.95)));
+  fire('hoist', t >= 37.0, () => foley(0.9, 1050, 1.4, 0.14, 'bandpass', 0, 0, 0.5));
+  fire('split', t >= 39.1, () => {
+    foley(0.4, 3600, 1.0, 0.44, 'highpass', 0, 0, 0.52);
+    foley(0.7, 270, 0.8, 0.52, 'lowpass', 0, 0, 0.42);
+    softPulse(0.56);
+    [146.83, 220.0, 293.66, 349.23, 440.0, 587.33].forEach((f, i) => motifNote(f, 4.2, 0.13, (i - 2.5) * 0.22, 1.15, 0.08 + i * 0.06));
+  });
+}
+
+// === SEEDED WORLD ELEMENTS ===
+const STARS = Array.from({ length: 65 }, (_, i) => ({
+  x: Math.abs((Math.sin(i * 91.7) * 43758.5) % 1) * W,
+  y: Math.abs((Math.sin(i * 37.3) * 19453.2) % 1) * 320,
+  r: 0.7 + (i % 4) * 0.55,
+  ph: i * 1.7
+}));
+
+const FLOWERS = Array.from({ length: 28 }, (_, i) => ({
+  wx: 140 + i * 86 + ((i * 37) % 28),
+  h: 24 + (i % 4) * 8,
+  color: i % 3 === 0 ? '#f7c55f' : i % 3 === 1 ? '#f08756' : '#f5dfa0',
+  lean: ((i % 5) - 2) * 0.08,
+  petals: 5 + (i % 2)
+}));
+
+const FIREFLIES = Array.from({ length: 24 }, (_, i) => ({
+  wx: 1220 + (i * 41) % 920,
+  y: 260 + (i * 53) % 270,
+  ph: i * 1.9,
+  r: 1.8 + (i % 3) * 0.9
+}));
+
+const BIRDS = Array.from({ length: 8 }, (_, i) => ({
+  wx0: 1580 + (i % 4) * 64,
+  y0: 255 + Math.floor(i / 4) * 44 + (i % 3) * 14,
+  vx: 310 + (i % 3) * 75,
+  vy: -175 - (i % 4) * 42,
+  ph: i * 1.35,
+  s: 0.78 + (i % 3) * 0.22
+}));
+
+const SHARDS = Array.from({ length: 30 }, (_, i) => {
+  const ang = (i / 30) * Math.PI * 2 + (i % 3) * 0.11;
+  const spd = 210 + (i % 6) * 85;
+  return { vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 95, sz: 5 + (i % 5) * 4, rot: i * 0.8, col: i % 2 === 0 ? '#8fdcd3' : '#f7eedc' };
+});
+
+// === 1. STUDIO STORYBOOK CLOUDS (Sculpted multi-layer wisps with warm underside glow) ===
+function drawSculptedCloud(x, y, s, topCol, botCol) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const g = ctx.createLinearGradient(0, -45, 0, 28);
+  g.addColorStop(0, topCol); g.addColorStop(1, botCol);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-115, 22);
+  ctx.bezierCurveTo(-115, 2, -88, -6, -68, -2);
+  ctx.bezierCurveTo(-56, -34, -18, -38, -2, -16);
+  ctx.bezierCurveTo(18, -48, 66, -42, 76, -8);
+  ctx.bezierCurveTo(100, -10, 120, 4, 116, 22);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// === 2. ARCHITECTURAL STORYBOOK MEDIEVAL HOUSE (Curved Gables, Shingles, Masonry, Signboard, Puddle Spill!) ===
+function drawStorybookHouse(x, groundY, w, h, palette, winOpen, lanternAngle, t, villagerState, hasSign) {
+  ctx.save(); ctx.translate(x, groundY);
+  const [roofDark, roofLight, wallTop, wallBot, rimWarm] = palette;
+
+  // Stone Chimney with beveled brick bands & layered soft smoke plumes
+  const chX = w * 0.7, chY = -h - 76;
+  ctx.fillStyle = '#251a22';
+  ctx.beginPath(); ctx.roundRect(chX, chY, 28, 72, 3); ctx.fill();
+  ctx.fillStyle = '#362630'; ctx.fillRect(chX - 4, chY, 36, 9);
+  for (let i = 0; i < 6; i++) {
+    const p = ((t * 0.28 + i / 6) % 1);
+    const sx = chX + 14 + Math.sin(p * 5 + i) * 18 + p * 36;
+    const sy = chY - 8 - p * 115;
+    const sr = 9 + p * 22;
+    const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+    sg.addColorStop(0, `rgba(252,232,202,${(1 - p) * 0.28})`);
+    sg.addColorStop(1, 'rgba(252,232,202,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Main Plaster & Timber Wall with atmospheric gradient
+  const wg = ctx.createLinearGradient(0, -h, w * 0.8, 0);
+  wg.addColorStop(0, wallTop); wg.addColorStop(1, wallBot);
+  ctx.fillStyle = wg;
+  ctx.beginPath(); ctx.roundRect(0, -h, w, h, [6, 6, 0, 0]); ctx.fill();
+
+  // Masonry Stone Foundation (bottom 42px)
+  ctx.fillStyle = '#231b24';
+  ctx.fillRect(0, -40, w, 40);
+  ctx.strokeStyle = 'rgba(239,224,200,0.09)'; ctx.lineWidth = 1.5;
+  for (let bx = 0; bx < w; bx += 26) {
+    ctx.strokeRect(bx + 1, -39, 24, 18);
+    ctx.strokeRect(bx - 10, -20, 24, 18);
+  }
+
+  // Half-Timber Gothic Beams + Diagonal Braces
+  ctx.strokeStyle = '#1b1116'; ctx.lineWidth = 6;
+  ctx.strokeRect(3, -h + 3, w - 6, h - 42);
+  ctx.beginPath();
+  ctx.moveTo(0, -h * 0.52); ctx.lineTo(w, -h * 0.52);
+  ctx.moveTo(6, -h * 0.52); ctx.lineTo(w * 0.28, -h + 4);
+  ctx.moveTo(w - 6, -h * 0.52); ctx.lineTo(w * 0.72, -h + 4);
+  ctx.stroke();
+
+  // Curved Storybook Steep Roof (concave sweeping eaves + staggered shingle rows!)
+  const roofH = 104;
+  const rg = ctx.createLinearGradient(w * 0.2, -h - roofH, w * 0.85, -h + 10);
+  rg.addColorStop(0, roofLight); rg.addColorStop(1, roofDark);
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-28, -h + 10);
+  ctx.quadraticCurveTo(w * 0.18, -h - 32, w * 0.5, -h - roofH);
+  ctx.quadraticCurveTo(w * 0.82, -h - 32, w + 28, -h + 10);
+  ctx.closePath(); ctx.fill();
+
+  // Staggered roof shingle detail lines inside clipped roof
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(16, 10, 16, 0.34)'; ctx.lineWidth = 2;
+  for (let row = 0; row < 5; row++) {
+    const ry = -h + 6 - row * 18;
+    ctx.beginPath(); ctx.moveTo(-30, ry); ctx.lineTo(w + 30, ry); ctx.stroke();
+    for (let sx = -20 + (row % 2) * 11; sx < w + 25; sx += 22) {
+      ctx.beginPath(); ctx.moveTo(sx, ry); ctx.lineTo(sx, ry - 18); ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Warm sunset rim-light along right roof edge + gothic iron finial spire
+  ctx.strokeStyle = rimWarm; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(w * 0.5, -h - roofH); ctx.quadraticCurveTo(w * 0.82, -h - 32, w + 26, -h + 9); ctx.stroke();
+  ctx.strokeStyle = '#191118'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(w * 0.5, -h - roofH); ctx.lineTo(w * 0.5, -h - roofH - 22); ctx.stroke();
+  ctx.fillStyle = '#e5a94c'; ctx.beginPath(); ctx.arc(w * 0.5, -h - roofH - 24, 4, 0, Math.PI * 2); ctx.fill();
+
+  // Arched Oak Door with iron strap hinges & stone threshold
+  ctx.fillStyle = '#170f14';
+  ctx.beginPath(); ctx.roundRect(w * 0.13, -92, 50, 92, [25, 25, 0, 0]); ctx.fill();
+  ctx.strokeStyle = '#382424'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(w * 0.13, -92, 50, 92, [25, 25, 0, 0]); ctx.stroke();
+  ctx.strokeStyle = '#0d090d'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(w * 0.13 + 4, -56); ctx.lineTo(w * 0.13 + 22, -56); ctx.moveTo(w * 0.13 + 4, -28); ctx.lineTo(w * 0.13 + 22, -28); ctx.stroke();
+  ctx.fillStyle = '#d9984a'; ctx.beginPath(); ctx.arc(w * 0.13 + 40, -44, 3.2, 0, Math.PI * 2); ctx.fill();
+
+  // Swinging Tavern Wooden Signboard on twin chains (optional on center tavern!)
+  if (hasSign) {
+    ctx.save(); ctx.translate(-22, -h * 0.62);
+    ctx.strokeStyle = '#181016'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-18, 0); ctx.moveTo(22, 16); ctx.lineTo(4, 0); ctx.stroke();
+    ctx.translate(-6, 0); ctx.rotate(lanternAngle * 0.8);
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-8, 12); ctx.moveTo(8, 0); ctx.lineTo(8, 12); ctx.stroke();
+    ctx.fillStyle = '#38201a'; ctx.strokeStyle = '#180e0c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-16, 12, 32, 24, 4); ctx.fill(); ctx.stroke();
+    // Tiny carved crescent emblem on tavern sign!
+    ctx.fillStyle = '#f0be66'; ctx.beginPath(); ctx.arc(0, 24, 6, 0.4, Math.PI * 1.8); ctx.fill();
+    ctx.restore();
+  }
+
+  // Hanging Wrought-Iron Lantern with warm light spill onto cobblestone ground!
+  ctx.save(); ctx.translate(w * 0.13 + 60, -104);
+  ctx.strokeStyle = '#181014'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(14, 0); ctx.stroke();
+  ctx.translate(14, 0); ctx.rotate(lanternAngle);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+  const lg = ctx.createRadialGradient(0, 22, 2, 0, 22, 58);
+  lg.addColorStop(0, 'rgba(255, 225, 130, 0.95)'); lg.addColorStop(0.35, 'rgba(255, 168, 65, 0.35)'); lg.addColorStop(1, 'rgba(255,140,40,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 22, 58, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#221518'; ctx.fillRect(-7, 12, 14, 4); ctx.fillRect(-7, 29, 14, 3);
+  ctx.fillStyle = '#ffebb0'; ctx.beginPath(); ctx.roundRect(-5.5, 15, 11, 14, 3); ctx.fill();
+  ctx.restore();
+
+  // --- DETAILED ARCHED MULLIONED WINDOW + SPRING-HINGED SHUTTERS + GROUND PUDDLE REFLECTION ---
+  const wx = w * 0.54, wy = -h + 40, ww = 72, wh = 76;
+  if (winOpen > 0.05) {
+    // Window glow halo
+    const glow = ctx.createRadialGradient(wx + ww/2, wy + wh/2, 8, wx + ww/2, wy + wh/2, 135);
+    glow.addColorStop(0, `rgba(255, 214, 118, ${0.46 * winOpen})`); glow.addColorStop(1, 'rgba(255, 175, 60, 0)');
+    ctx.fillStyle = glow; ctx.fillRect(wx - 90, wy - 90, ww + 180, wh + 180);
+    // Warm reflected spill puddle on the cobblestone street below!
+    const pg = ctx.createRadialGradient(wx + ww/2, 24, 6, wx + ww/2, 24, 68);
+    pg.addColorStop(0, `rgba(255, 205, 108, ${0.32 * winOpen})`); pg.addColorStop(1, 'rgba(255, 175, 60, 0)');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(wx + ww/2, 24, 68, 16, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = winOpen > 0.05 ? `rgba(255, 222, 142, ${0.22 + 0.78 * winOpen})` : '#120e17';
+  ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [10, 10, 2, 2]); ctx.fill();
+
+  // Rich Villager Silhouette Acting (2 cozy people chatting -> freeze & panic!)
+  if (villagerState > 0 && winOpen > 0.08) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [10, 10, 2, 2]); ctx.clip();
+    const scared = villagerState === 2;
+    const vx = wx + ww * 0.44, vy = wy + wh + 6 + (1 - winOpen) * 30;
+    ctx.fillStyle = '#261418';
+    ctx.beginPath(); ctx.arc(vx, vy - 36, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(vx - 14, vy - 24, 28, 30, 10); ctx.fill();
+    ctx.strokeStyle = '#261418'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    if (scared) {
+      ctx.beginPath(); ctx.moveTo(vx - 11, vy - 18); ctx.lineTo(vx - 24, vy - 39 - Math.sin(t * 28) * 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(vx + 11, vy - 18); ctx.lineTo(vx + 24, vy - 39 + Math.sin(t * 28) * 6); ctx.stroke();
+    } else {
+      // Cozy friend sitting across & clinking mug!
+      ctx.beginPath(); ctx.arc(vx + 25, vy - 33, 9.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(vx + 14, vy - 22, 22, 26, 8); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(vx + 10, vy - 16); ctx.lineTo(vx + 16, vy - 25 + Math.sin(t * 3.5) * 3); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Timber frame & sill flowerbox
+  ctx.strokeStyle = '#241418'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [10, 10, 2, 2]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(wx + ww/2, wy); ctx.lineTo(wx + ww/2, wy + wh); ctx.moveTo(wx, wy + wh/2); ctx.lineTo(wx + ww, wy + wh/2); ctx.stroke();
+  ctx.fillStyle = '#2e1b18'; ctx.beginPath(); ctx.roundRect(wx - 6, wy + wh - 2, ww + 12, 10, 3); ctx.fill();
+
+  // Hinged Paneled Shutters
+  const shutW = ww * 0.5, flapScale = lerp(1.0, -0.84, winOpen);
+  const drawShutter = (hx, dir) => {
+    ctx.save(); ctx.translate(hx, wy); ctx.scale(dir * flapScale, 1);
+    ctx.fillStyle = '#3f221b'; ctx.strokeStyle = '#180e0c'; ctx.lineWidth = 2.2;
+    ctx.fillRect(0, 0, shutW, wh); ctx.strokeRect(0, 0, shutW, wh);
+    ctx.strokeStyle = 'rgba(255,210,160,0.12)'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(5, 6, shutW - 10, wh * 0.4); ctx.strokeRect(5, wh * 0.54, shutW - 10, wh * 0.38);
+    ctx.restore();
+  };
+  drawShutter(wx, 1); drawShutter(wx + ww, -1);
+  ctx.restore();
+}
+
+// === 3. SCULPTED ANCIENT MYTHIC FOREST TREES (ZERO LOLLIPOP CIRCLES!) ===
+function drawSculptedTree(x, groundY, h, variant, pSnow, t) {
+  ctx.save(); ctx.translate(x, groundY);
+  const sway = Math.sin(t * 1.4 + variant * 1.7) * 5;
+  // Gnarled tapered trunk with buttress roots & bark lines
+  ctx.fillStyle = '#141f20';
+  ctx.beginPath();
+  ctx.moveTo(-22, 4); ctx.quadraticCurveTo(-11, -28, -9, -h * 0.62);
+  ctx.lineTo(9, -h * 0.62); ctx.quadraticCurveTo(11, -28, 24, 4);
+  ctx.closePath(); ctx.fill();
+  // Branch forks
+  ctx.strokeStyle = '#141f20'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4, -h * 0.48); ctx.quadraticCurveTo(-24, -h * 0.62, -38, -h * 0.7);
+  ctx.moveTo(4, -h * 0.52); ctx.quadraticCurveTo(26, -h * 0.64, 42, -h * 0.74); ctx.stroke();
+
+  // Multi-tiered sculpted foliage clusters (Pine or Layered Storybook Oak!)
+  const baseDark = pSnow > 0.25 ? lerpRGB([18, 48, 44], [30, 48, 64], pSnow) : '#133832';
+  const midCol = pSnow > 0.25 ? lerpRGB([28, 78, 68], [48, 74, 92], pSnow) : '#1e574c';
+  const rimCol = pSnow > 0.35 ? `rgba(232,248,255,${0.55 * pSnow})` : 'rgba(148, 232, 212, 0.28)';
+
+  if (variant % 2 === 0) {
+    // Tiered Storybook Alpine Cedar/Pine (3 notched gothic tiers!)
+    for (let tier = 0; tier < 3; tier++) {
+      const tw = (76 - tier * 17), ty = -h * (0.34 + tier * 0.24), th = 78 - tier * 10;
+      const sx = sway * (0.4 + tier * 0.35);
+      ctx.fillStyle = tier === 0 ? baseDark : midCol;
+      ctx.beginPath();
+      ctx.moveTo(sx, ty - th);
+      ctx.quadraticCurveTo(sx + tw * 0.45, ty - th * 0.35, sx + tw, ty + 6);
+      ctx.quadraticCurveTo(sx + tw * 0.3, ty - 6, sx, ty + 10);
+      ctx.quadraticCurveTo(sx - tw * 0.3, ty - 6, sx - tw, ty + 6);
+      ctx.quadraticCurveTo(sx - tw * 0.45, ty - th * 0.35, sx, ty - th);
+      ctx.closePath(); ctx.fill();
+      // Right sun/frost rim edge
+      ctx.strokeStyle = rimCol; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sx, ty - th); ctx.quadraticCurveTo(sx + tw * 0.45, ty - th * 0.35, sx + tw - 4, ty + 3); ctx.stroke();
+    }
+  } else {
+    // Sculpted Ancient Storybook Oak (asymmetric multi-cluster boughs, zero dome/jellyfish look!)
+    ctx.save(); ctx.translate(sway, -h * 0.66);
+    const clusters = [
+      [-52, 10, 44, 28], [46, 12, 46, 26], [-24, -22, 48, 32], [22, -18, 46, 30], [0, -44, 42, 28]
+    ];
+    // Back dark foliage silhouette
+    ctx.fillStyle = baseDark;
+    clusters.forEach(([cx, cy, rx, ry]) => {
+      ctx.beginPath(); ctx.ellipse(cx, cy + 4, rx * 1.06, ry * 1.06, 0, 0, Math.PI * 2); ctx.fill();
+    });
+    // Mid-tone sunlit leaf boughs
+    ctx.fillStyle = midCol;
+    clusters.forEach(([cx, cy, rx, ry], ci) => {
+      ctx.beginPath(); ctx.ellipse(cx + 3, cy - 3, rx * 0.84, ry * 0.78, (ci % 2 ? 0.12 : -0.12), 0, Math.PI * 2); ctx.fill();
+    });
+    // Subtle top-right frost / moonlight highlights on individual upper boughs
+    ctx.fillStyle = rimCol;
+    [[-20, -34, 26, 9], [18, -30, 28, 9], [4, -56, 24, 8], [44, -2, 24, 8]].forEach(([hx, hy, hrx, hry]) => {
+      ctx.beginPath(); ctx.ellipse(hx, hy, hrx, hry, 0.18, Math.PI, Math.PI * 2); ctx.fill();
+    });
+    // Subtle hanging willow tendrils
+    ctx.strokeStyle = 'rgba(130,210,192,0.18)'; ctx.lineWidth = 1.6;
+    [-44, -14, 24, 48].forEach((mx, k) => {
+      const ml = 20 + (k % 2) * 14;
+      ctx.beginPath(); ctx.moveTo(mx, 24); ctx.quadraticCurveTo(mx + Math.sin(t * 2 + k) * 5, 24 + ml * 0.6, mx + Math.sin(t * 2 + k) * 8, 24 + ml); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// === 4. GRACEFUL SONG-OF-THE-SEA FOREST STAG (4-Tine Antlers, Tapered Articulated Legs, Dappled Coat!) ===
+function drawForestStag(x, y, alertP, fleeP, t) {
+  if (fleeP >= 0.99) return;
+  ctx.save();
+  const runX = x + fleeP * fleeP * 1280;
+  const leapY = fleeP > 0 ? -Math.abs(Math.sin(fleeP * Math.PI * 5.0)) * 56 : 0;
+  ctx.translate(runX, y + leapY);
+  if (fleeP > 0) ctx.rotate(-0.15 * Math.cos(fleeP * Math.PI * 5.0));
+
+  const swing = fleeP > 0 ? Math.sin(t * 23) * 0.72 : 0;
+  const drawStagLeg = (ox, ang, back) => {
+    ctx.save(); ctx.translate(ox, -54); ctx.rotate(ang);
+    ctx.strokeStyle = back ? '#2e201b' : '#573c2c'; ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4, 26); ctx.stroke();
+    ctx.translate(-4, 26); ctx.rotate(Math.max(0, -ang * 0.7));
+    ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(2, 26); ctx.stroke();
+    ctx.fillStyle = '#181214'; ctx.fillRect(-1, 24, 6, 4);
+    ctx.restore();
+  };
+  drawStagLeg(-26, -swing, true); drawStagLeg(22, swing, true);
+  drawStagLeg(-18, swing * 0.8, false); drawStagLeg(28, -swing * 0.8, false);
+
+  // Sculpted graceful stag body
+  const bg = ctx.createLinearGradient(-36, -86, 36, -42);
+  bg.addColorStop(0, '#d9985a'); bg.addColorStop(0.65, '#9e653b'); bg.addColorStop(1, '#4f3225');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-34, -64); ctx.bezierCurveTo(-24, -84, 14, -84, 34, -68);
+  ctx.bezierCurveTo(38, -50, 20, -44, -22, -46); ctx.bezierCurveTo(-36, -48, -38, -58, -34, -64);
+  ctx.closePath(); ctx.fill();
+  // Dappled light spots & bright cream underside
+  ctx.fillStyle = 'rgba(255, 240, 210, 0.55)';
+  [[-16, -68, 2.8], [-6, -72, 2.2], [4, -67, 2.6], [-10, -61, 2]].forEach(([dx, dy, dr]) => {
+    ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = '#f5ebd6'; ctx.beginPath(); ctx.ellipse(-36, -68, 9, 5, -0.5, 0, Math.PI * 2); ctx.fill();
+
+  // Arched Neck + Sculpted Head + 4-Tine Luminous Ivory Antlers!
+  const neckRot = lerp(0.56 + Math.sin(t * 2.0) * 0.08, -0.34, clamp(alertP));
+  ctx.save(); ctx.translate(24, -68); ctx.rotate(neckRot);
+  ctx.fillStyle = '#c4854d';
+  ctx.beginPath(); ctx.moveTo(-9, 6); ctx.quadraticCurveTo(-6, -24, 0, -42); ctx.lineTo(12, -38); ctx.quadraticCurveTo(14, -14, 10, 8); ctx.closePath(); ctx.fill();
+  ctx.translate(6, -42); ctx.rotate(-neckRot * 0.42);
+  // Head & ears
+  ctx.fillStyle = '#dfa064';
+  ctx.beginPath(); ctx.ellipse(9, 2, 16, 8.5, 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#b87a46'; ctx.beginPath(); ctx.ellipse(-5, -6, 8, 3.8, -0.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#181114'; ctx.beginPath(); ctx.arc(23, 4, 2.5, 0, Math.PI * 2); ctx.fill(); // nose
+  ctx.fillStyle = '#fff9ec'; ctx.beginPath(); ctx.arc(11, -1, alertP > 0.5 ? 3.2 : 2.3, 0, Math.PI * 2); ctx.fill(); // eye
+  // Glowing 4-tine storybook antlers!
+  ctx.strokeStyle = '#f7efe0'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-2, -6); ctx.quadraticCurveTo(-14, -22, -16, -42);
+  ctx.moveTo(-10, -22); ctx.lineTo(-24, -26); ctx.moveTo(-14, -32); ctx.lineTo(-24, -40);
+  ctx.moveTo(2, -7); ctx.quadraticCurveTo(10, -24, 8, -44);
+  ctx.moveTo(7, -22); ctx.lineTo(19, -27); ctx.moveTo(8, -34); ctx.lineTo(18, -42);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+// === 5. MASTERPIECE SCULPTED HERO RIG: THE PALE MAN (Aristocratic Silhouette, Windswept Hair, Soulful Heterochromia!) ===
+function drawPaleManStudio(x, groundY, opts) {
+  const { walkPhase, walkAmp, reachAmt, axeRaise, axeCleave, blink, headTilt, sorrow, windT, splitProg } = opts;
+  ctx.save(); ctx.translate(x, groundY);
+  // Soft ambient occlusion ground shadow
+  const shg = ctx.createRadialGradient(0, 4, 4, 0, 4, 52 * (1 - splitProg * 0.6));
+  shg.addColorStop(0, 'rgba(6,5,12,0.62)'); shg.addColorStop(1, 'rgba(6,5,12,0)');
+  ctx.fillStyle = shg; ctx.beginPath(); ctx.ellipse(0, 4, 52 * (1 - splitProg * 0.6), 11, 0, 0, Math.PI * 2); ctx.fill();
+  if (splitProg > 0.12) { ctx.restore(); return; }
+
+  const bob = Math.abs(Math.sin(walkPhase)) * 7.0 * walkAmp;
+  const stride = Math.sin(walkPhase) * 0.44 * walkAmp;
+
+  // Sculpted Tapered Legs + Gothic Boots
+  const drawLeg = (ang, back) => {
+    ctx.save(); ctx.translate(0, -90 - bob); ctx.rotate(ang);
+    ctx.fillStyle = back ? '#11101b' : '#1b192b';
+    ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.lineTo(5, 46); ctx.lineTo(-5, 46); ctx.closePath(); ctx.fill();
+    ctx.translate(0, 46); ctx.rotate(Math.max(0, -ang * 0.85));
+    ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.lineTo(4, 40); ctx.lineTo(-4, 40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = back ? '#0c0b14' : '#252338';
+    ctx.beginPath(); ctx.moveTo(-5, 34); ctx.lineTo(6, 34); ctx.quadraticCurveTo(16, 38, 17, 44); ctx.lineTo(-6, 44); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  };
+  drawLeg(-stride, true); drawLeg(stride, false);
+
+  // Tall Aristocratic Torso + Multi-Layered Tattered Mantle & Ribbons!
+  ctx.save(); ctx.translate(0, -172 - bob);
+  const lean = walkAmp * 0.065 - axeRaise * 0.12 + axeCleave * 0.28 + headTilt * 0.06;
+  ctx.rotate(lean);
+
+  const billow = Math.sin(windT * 3.8) * 11 + walkAmp * 20 + axeRaise * 26;
+
+  // Trailing gossamer cloak ribbons (3 independent secondary-motion cloth tails)
+  for (let r = 0; r < 3; r++) {
+    const rw = Math.sin(windT * 4.4 + r * 1.15) * 13 + walkAmp * 20;
+    ctx.fillStyle = r === 1 ? '#1f444e' : '#141322';
+    ctx.beginPath();
+    ctx.moveTo(-14 - r * 3, 20);
+    ctx.quadraticCurveTo(-44 - rw - r * 8, 70, -64 - rw * 1.35 - r * 9, 134 + r * 8);
+    ctx.quadraticCurveTo(-38 - rw * 0.7, 118, -18 - r * 2, 72);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Inner ghostly-teal silk cloak lining
+  ctx.fillStyle = '#224a54';
+  ctx.beginPath();
+  ctx.moveTo(-20, -2); ctx.quadraticCurveTo(-42 - billow, 58, -54 - billow * 1.15, 132);
+  ctx.lineTo(26, 126); ctx.quadraticCurveTo(22, 54, 18, -2); ctx.closePath(); ctx.fill();
+
+  // Outer Midnight Velvet Cloak with aristocratic shoulders & crisp cyan rim-light
+  const cg = ctx.createLinearGradient(-36, -6, 28, 130);
+  cg.addColorStop(0, '#2a2644'); cg.addColorStop(0.5, '#19172b'); cg.addColorStop(1, '#0e0d18');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.moveTo(-24, 0); ctx.quadraticCurveTo(-18, -12, 0, -10); ctx.quadraticCurveTo(18, -12, 22, 2);
+  ctx.quadraticCurveTo(28, 56, 25, 132);
+  ctx.lineTo(6, 124); ctx.lineTo(-14 - billow * 0.4, 136); ctx.lineTo(-34 - billow * 0.7, 124); ctx.lineTo(-58 - billow, 138);
+  ctx.quadraticCurveTo(-44 - billow * 0.9, 58, -24, 0); ctx.closePath(); ctx.fill();
+  // Subtle embroidered silver-teal cloak fold & rim highlight
+  ctx.strokeStyle = 'rgba(143, 220, 211, 0.45)'; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.moveTo(22, 2); ctx.quadraticCurveTo(27, 56, 25, 130); ctx.stroke();
+  ctx.strokeStyle = 'rgba(235, 182, 92, 0.28)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(14, 12); ctx.quadraticCurveTo(17, 62, 15, 124); ctx.stroke();
+
+  // Slender Pale Neck drawn BEHIND scarf & extending seamlessly into jawline!
+  ctx.fillStyle = '#d3dedf';
+  ctx.beginPath(); ctx.roundRect(-5, -32, 12, 28, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(34, 42, 60, 0.34)';
+  ctx.beginPath(); ctx.ellipse(1.5, -24, 6.5, 4.5, 0, 0, Math.PI); ctx.fill();
+
+  // Draped Gothic Mantle Scarf + Ornate Gold Crescent Clasp wrapping around neck base!
+  ctx.fillStyle = '#201c34';
+  ctx.beginPath(); ctx.moveTo(-25, 2); ctx.quadraticCurveTo(-22, -11, -10, -13); ctx.lineTo(12, -13); ctx.quadraticCurveTo(22, -9, 24, 2);
+  ctx.quadraticCurveTo(2, 22, -25, 2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#e5a94c'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(-20, 2); ctx.quadraticCurveTo(2, 18, 20, 1); ctx.stroke();
+  // Crescent gold broach + cyan spirit gem
+  ctx.fillStyle = '#f5c267'; ctx.beginPath(); ctx.arc(4, 10, 5.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8fdcd3'; ctx.beginPath(); ctx.arc(4, 10, 2.2, 0, Math.PI * 2); ctx.fill();
+
+  // Cascading Multi-Layered Windswept Raven Hair (sweeping backward behind head & shoulders!)
+  for (let i = 0; i < 6; i++) {
+    const hw = Math.sin(windT * 3.8 + i * 0.72) * 10 + walkAmp * 16;
+    ctx.fillStyle = i % 2 === 0 ? '#0d0c18' : '#18162a';
+    ctx.beginPath();
+    ctx.moveTo(-10 - i * 1.5, -58 + i * 3);
+    ctx.quadraticCurveTo(-36 - hw - i * 4, -18 + i * 8, -42 - hw * 1.35 - i * 6, 48 + i * 10);
+    ctx.quadraticCurveTo(-22 - hw * 0.5, 16, -6, -34);
+    ctx.closePath(); ctx.fill();
+  }
+  // Subtle indigo-cyan rim highlight on top hair wave
+  ctx.strokeStyle = 'rgba(130, 195, 210, 0.32)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-8, -62); ctx.quadraticCurveTo(-34 - Math.sin(windT * 3.8) * 8, -26, -42 - Math.sin(windT * 3.8) * 12, 34); ctx.stroke();
+
+  // --- SCULPTED ARISTOCRATIC HEAD (Sharp Jawline, Swept Raven Hair, Soulful Heterochromia!) ---
+  ctx.save(); ctx.translate(2, -46);
+  ctx.rotate(headTilt * 0.22);
+
+  // Sculpted pale aristocratic face (refined jawline & cheek contour)
+  const fg = ctx.createLinearGradient(-15, -24, 18, 22);
+  fg.addColorStop(0, '#fcf6eb'); fg.addColorStop(0.68, '#e5ebea'); fg.addColorStop(1, '#bcccd2');
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.moveTo(-15, -14); ctx.bezierCurveTo(-14, -26, 17, -26, 20, -10);
+  ctx.bezierCurveTo(21, 5, 15, 17, 6, 22);
+  ctx.bezierCurveTo(-4, 21, -15, 10, -15, -14); ctx.closePath(); ctx.fill();
+
+  // Delicate nose bridge & melancholy lip line
+  ctx.strokeStyle = 'rgba(65, 84, 102, 0.36)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(8, 1); ctx.lineTo(10, 8); ctx.lineTo(8, 9);
+  ctx.moveTo(2, 14.5); ctx.quadraticCurveTo(6.5, 13.6 + sorrow * 2.2, 11, 14.8); ctx.stroke();
+
+  // Swept-Back Gothic Raven Hair Crown + Seamless Parted Bangs (ZERO white gap, ZERO nun hood!)
+  ctx.fillStyle = '#0f0e1c';
+  ctx.beginPath();
+  ctx.moveTo(-22, 6);
+  ctx.quadraticCurveTo(-26, -24, -6, -32);
+  ctx.quadraticCurveTo(10, -36, 24, -20);
+  ctx.quadraticCurveTo(26, -12, 21, -6);
+  // Dynamic jagged bangs hugging the forehead
+  ctx.quadraticCurveTo(15, -15, 10, -7);
+  ctx.quadraticCurveTo(5, -16, -2, -6);
+  ctx.quadraticCurveTo(-8, -14, -12, 4);
+  ctx.quadraticCurveTo(-16, 14, -19, 18);
+  ctx.closePath(); ctx.fill();
+  // Loose expressive hair tufts swept back at crown
+  ctx.beginPath();
+  ctx.moveTo(-8, -30); ctx.quadraticCurveTo(-22, -36, -30, -22); ctx.quadraticCurveTo(-18, -24, -12, -16); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(143, 220, 211, 0.26)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-6, -30); ctx.quadraticCurveTo(10, -33, 21, -20); ctx.stroke();
+
+  // Expressive Furrowing Eyebrows (visibly angle upward in quiet sorrow!)
+  ctx.strokeStyle = '#1b1829'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-6, -5.5 + sorrow * 2.4); ctx.lineTo(3, -6.8 - sorrow * 1.8);
+  ctx.moveTo(10, -6.8 - sorrow * 1.8); ctx.lineTo(18, -5.5 + sorrow * 2.4); ctx.stroke();
+
+  // Haunting Almond Heterochromia Eyes (Dark Lash Line + Luminous Iris + Deep Pupil + Crisp Catchlight!)
+  const drawSoulEye = (ex, ey, irisCol, glowCol, tilt) => {
+    const eh = Math.max(0.5, 3.8 * (1 - blink));
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(tilt);
+    if (blink < 0.78) {
+      // Soft dark under-eye orbital shading
+      ctx.fillStyle = 'rgba(30, 34, 52, 0.16)';
+      ctx.beginPath(); ctx.ellipse(0, 1.5, 5.2, eh * 1.05, 0, 0, Math.PI * 2); ctx.fill();
+      // Luminous iris
+      ctx.fillStyle = irisCol; ctx.shadowColor = glowCol; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.ellipse(0, 0, 4.1, eh, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      // Deep inner pupil + tiny bright catchlight
+      ctx.fillStyle = '#101420';
+      ctx.beginPath(); ctx.ellipse(0.3, 0, 1.6, Math.min(eh * 0.68, 1.9), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(1.2, -eh * 0.35, 1.05, 0, Math.PI * 2); ctx.fill();
+    }
+    // Crisp dark upper eyelid lash arc!
+    ctx.strokeStyle = '#141222'; ctx.lineWidth = 2.0; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4.8, blink > 0.6 ? 0.5 : -0.4); ctx.quadraticCurveTo(0, -eh * 1.25 - 0.5, 4.8, blink > 0.6 ? 0.5 : -0.4); ctx.stroke();
+    ctx.restore();
+  };
+  drawSoulEye(-0.5, 0.2, '#7ce8dc', '#7ce8dc', -0.06);
+  drawSoulEye(13.0, 0.2, '#f5ba52', '#f5ba52', 0.06);
+  ctx.restore();
+
+  // --- ARTICULATED ARM + DELICATE OPEN FINGERS / ORNATE RUNIC CRESCENT AXE ---
+  // Keep arm gracefully hidden inside cloak drape when standing still (zero floating chest hand!)
+  const armVisible = clamp(walkAmp * 1.6 + reachAmt * 4.0 + axeRaise * 4.0 + axeCleave * 4.0);
+  if (armVisible > 0.04) {
+    ctx.save(); ctx.globalAlpha = armVisible; ctx.translate(10, 6);
+    let armAng = -stride * 0.52 + 0.08;
+    if (reachAmt > 0) armAng = lerp(armAng, -1.32, reachAmt);
+    if (axeRaise > 0) armAng = lerp(armAng, -3.05, axeRaise);
+    if (axeCleave > 0) armAng = lerp(-3.05, 0.35, axeCleave);
+    ctx.rotate(armAng);
+    // Tapered gothic sleeve + gold embroidered cuff
+    ctx.fillStyle = '#1e1c30';
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(7, 44); ctx.lineTo(-7, 44); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d9984a'; ctx.fillRect(-7, 40, 14, 4);
+    // Sculpted pale palm + delicate slender fingers opening when reaching!
+    ctx.fillStyle = '#f5ece0';
+    ctx.beginPath(); ctx.ellipse(0, 48, 4.8, 5.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f5ece0'; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
+    const spreadF = reachAmt * 0.25;
+    [-0.35 - spreadF, -0.1, 0.15, 0.4 + spreadF].forEach((fa, fi) => {
+      const fl = fi === 0 ? 6.5 : 9.5;
+      ctx.beginPath(); ctx.moveTo(Math.sin(fa) * 2.5, 51); ctx.lineTo(Math.sin(fa) * (2.5 + fl), 51 + Math.cos(fa) * fl); ctx.stroke();
+    });
+    if (reachAmt > 0.15) {
+      const hg = ctx.createRadialGradient(0, 54, 2, 0, 54, 38);
+      hg.addColorStop(0, `rgba(143,220,211,${0.55 * reachAmt})`); hg.addColorStop(1, 'rgba(143,220,211,0)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 54, 38, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Ornate Runic Ceremonial Crescent Axe!
+    if (axeRaise > 0.05 || axeCleave > 0) {
+      ctx.save(); ctx.translate(2, 50); ctx.rotate(0.42);
+      ctx.globalAlpha = clamp(axeRaise * 2.5 + axeCleave * 2);
+      ctx.strokeStyle = '#33241f'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(116, 0); ctx.stroke();
+      ctx.fillStyle = '#e8ad52'; ctx.beginPath(); ctx.arc(-32, 0, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#e8ad52'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(18, 0); ctx.moveTo(74, 0); ctx.lineTo(88, 0); ctx.stroke();
+      ctx.fillStyle = '#edf9f7'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.moveTo(78, -6); ctx.quadraticCurveTo(122, -60, 146, -2);
+      ctx.quadraticCurveTo(120, 62, 78, 6); ctx.quadraticCurveTo(104, 0, 78, -6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#6dd6cb'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(106, 0, 26, -1.0, 1.0); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// === 6. ICONIC SCULPTED KINDRED TWINS (Ethereal Recurve-Bow Lamb + Fierce Coiled Flame-Mane Wolf!) ===
+function drawKindredStudio(cx, cy, p, t) {
+  const easeP = easeOutBack(clamp(p * 1.08));
+  const spread = easeP * 255;
+  const floatL = Math.sin(t * 2.6) * 11;
+  const floatW = Math.cos(t * 3.1) * 13;
+
+  // Sacred Interlocking Yin-Yang Orbital Halo & Flowing Twin Spirit Ribbons!
+  ctx.save(); ctx.translate(cx, cy);
+  const haloA = clamp(p * 1.5);
+  ctx.save(); ctx.rotate(t * 0.2);
+  ctx.strokeStyle = `rgba(143,220,211,${0.32 * haloA})`; ctx.lineWidth = 2;
+  ctx.setLineDash([14, 18]); ctx.beginPath(); ctx.arc(0, 0, spread * 1.05, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([4, 14]); ctx.strokeStyle = `rgba(245,182,84,${0.28 * haloA})`;
+  ctx.beginPath(); ctx.arc(0, 0, spread * 1.18, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]); ctx.restore();
+
+  // Flowing Yin-Yang energy ribbons linking Lamb (left) and Wolf (right)
+  ctx.strokeStyle = `rgba(150, 238, 228, ${0.34 * haloA})`; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(-spread + 30, floatL - 10); ctx.bezierCurveTo(-90, -135, 90, -125, spread - 30, floatW - 15); ctx.stroke();
+  ctx.strokeStyle = `rgba(245, 172, 72, ${0.28 * haloA})`; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(spread - 20, floatW + 25); ctx.bezierCurveTo(95, 130, -95, 125, -spread + 20, floatL + 35); ctx.stroke();
+  ctx.restore();
+
+  // --- LEFT: ETHEREAL GRACEFUL LAMB SPIRIT ---
+  ctx.save(); ctx.translate(cx - spread, cy + floatL);
+  const lg = ctx.createRadialGradient(0, 0, 18, 0, 0, 195);
+  lg.addColorStop(0, 'rgba(143, 228, 218, 0.45)'); lg.addColorStop(1, 'rgba(143,228,218,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, 195, 0, Math.PI * 2); ctx.fill();
+
+  // Rotating engraved moon-rune halo behind Lamb's head
+  ctx.save(); ctx.translate(0, -34); ctx.rotate(-t * 0.35);
+  ctx.strokeStyle = 'rgba(165, 248, 238, 0.46)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+  ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+
+  // Gossamer spirit ribbons & slender floating dancer silhouette
+  ctx.fillStyle = 'rgba(242, 238, 228, 0.88)';
+  for (let r = 0; r < 3; r++) {
+    const rw = Math.sin(t * 3.8 + r * 1.1) * 14;
+    ctx.beginPath();
+    ctx.moveTo(-14 + r * 12, 54);
+    ctx.quadraticCurveTo(-22 + r * 12 + rw, 94, -10 + r * 14 + rw * 1.35, 132 + (r === 1 ? 14 : 0));
+    ctx.quadraticCurveTo(-2 + r * 12, 90, -2 + r * 12, 54); ctx.closePath(); ctx.fill();
+  }
+  // Slender hourglass wool cloak & flared ethereal shoulder mantle
+  const bodyG = ctx.createLinearGradient(-34, -14, 34, 78);
+  bodyG.addColorStop(0, '#fffbf4'); bodyG.addColorStop(0.65, '#e8f3f1'); bodyG.addColorStop(1, '#bddad6');
+  ctx.fillStyle = bodyG;
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.bezierCurveTo(32, -8, 34, 18, 18, 34);
+  ctx.bezierCurveTo(28, 52, 26, 76, 12, 84);
+  ctx.quadraticCurveTo(0, 90, -12, 84);
+  ctx.bezierCurveTo(-26, 76, -28, 52, -18, 34);
+  ctx.bezierCurveTo(-34, 18, -32, -8, 0, -14); ctx.closePath(); ctx.fill();
+  // Subtle dark spirit markings on fleece shoulders
+  ctx.strokeStyle = 'rgba(28, 34, 48, 0.25)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-16, 4); ctx.quadraticCurveTo(0, 14, 16, 4); ctx.stroke();
+
+  // Sculpted Head + Long Expressive Swept Lamb Ears + Authentic Carved Dark-Wood Wolf Mask!
+  ctx.save(); ctx.translate(0, -34); ctx.rotate(Math.sin(t * 3.0) * 0.045);
+  // Swept graceful curved lamb ears (not flat paddles!)
+  const drawEar = (dir) => {
+    ctx.save(); ctx.scale(dir, 1);
+    ctx.fillStyle = '#fff9f0';
+    ctx.beginPath();
+    ctx.moveTo(18, -6); ctx.quadraticCurveTo(46, -16, 62, 8);
+    ctx.quadraticCurveTo(42, 16, 20, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(130, 218, 208, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(24, -2); ctx.quadraticCurveTo(44, -8, 54, 6);
+    ctx.quadraticCurveTo(40, 10, 24, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  };
+  drawEar(-1); drawEar(1);
+
+  // Curly fluffy ivory wool crown
+  ctx.fillStyle = '#fffaf2';
+  [[-16, -14, 14], [0, -20, 17], [16, -14, 14], [-22, 0, 13], [22, 0, 13], [0, 2, 24]].forEach(([wx, wy, wr]) => {
+    ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.fill();
+  });
+  // Authentic Carved Dark-Wood Wolf Mask (pointed brow, sculpted snout ridge, cyan spiral & glowing crescent eyes!)
+  ctx.fillStyle = '#151422';
+  ctx.beginPath();
+  ctx.moveTo(0, -24); ctx.lineTo(14, -18); ctx.lineTo(24, -10);
+  ctx.quadraticCurveTo(22, 12, 0, 28);
+  ctx.quadraticCurveTo(-22, 12, -24, -10); ctx.lineTo(-14, -18); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(155, 245, 234, 0.58)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, -10, 5.5, 0, Math.PI * 1.55); ctx.stroke();
+  // Luminous twin crescent eyes
+  ctx.fillStyle = '#9ef7ec'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(-16, -1); ctx.quadraticCurveTo(-9, -6, -4, 1); ctx.quadraticCurveTo(-10, 4, -16, -1); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(16, -1); ctx.quadraticCurveTo(9, -6, 4, 1); ctx.quadraticCurveTo(10, 4, 16, -1); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+
+  // Tall Dramatic Double-Recurve Luminous Spirit Bow + Drawn Energy Arrow!
+  ctx.save(); ctx.translate(42, 6);
+  ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 4.6; ctx.lineCap = 'round'; ctx.shadowColor = '#7de6da'; ctx.shadowBlur = 22;
+  ctx.beginPath();
+  ctx.moveTo(-6, -82); ctx.bezierCurveTo(32, -62, 34, -22, 18, 0);
+  ctx.bezierCurveTo(34, 22, 32, 62, -6, 82); ctx.stroke();
+  // Decorative glowing bow-tip crescents
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.moveTo(-6, -82); ctx.lineTo(-14, -90); ctx.moveTo(-6, 82); ctx.lineTo(-14, 90); ctx.stroke();
+  // Taut luminous bowstring + glowing spirit arrow
+  ctx.strokeStyle = 'rgba(245,255,253,0.85)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-6, -80); ctx.lineTo(-16, 0); ctx.lineTo(-6, 80); ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(44, 0); ctx.stroke();
+  ctx.fillStyle = '#9ef7ec'; ctx.beginPath(); ctx.moveTo(54, 0); ctx.lineTo(39, -6); ctx.lineTo(42, 0); ctx.lineTo(39, 6); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+  ctx.restore();
+
+  // --- RIGHT: FIERCE COILED S-CURVE SHADOW-FLAME WOLF SPIRIT (Unmistakable Kindred Wolf!) ---
+  ctx.save(); ctx.translate(cx + spread - 12, cy + floatW - 8);
+  const wg = ctx.createRadialGradient(10, -8, 22, 10, -8, 210);
+  wg.addColorStop(0, 'rgba(245, 165, 65, 0.40)'); wg.addColorStop(0.55, 'rgba(72, 44, 128, 0.25)'); wg.addColorStop(1, 'rgba(20,16,38,0)');
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(10, -8, 210, 0, Math.PI * 2); ctx.fill();
+
+  const wWave = Math.sin(t * 5.2) * 14;
+
+  // 1) Coiled S-Curve Spectral Smoke Body & Sweeping Upward Flame Tail!
+  const bodyWG = ctx.createLinearGradient(-20, -40, 210, 50);
+  bodyWG.addColorStop(0, '#0d0c1a'); bodyWG.addColorStop(0.55, '#1c1836'); bodyWG.addColorStop(1, 'rgba(28, 22, 56, 0.08)');
+  ctx.fillStyle = bodyWG;
+  ctx.beginPath();
+  ctx.moveTo(-8, -32);
+  ctx.bezierCurveTo(45, -72, 108, -56 + wWave * 0.5, 148, -14 + wWave);
+  ctx.bezierCurveTo(186, 26 + wWave, 222, -4 - wWave, 245, -52 - wWave * 1.1);
+  ctx.bezierCurveTo(222, 34 - wWave * 0.5, 174, 72 + wWave * 0.7, 118, 42 + wWave * 0.4);
+  ctx.bezierCurveTo(72, 18, 36, 42, -4, 18);
+  ctx.closePath(); ctx.fill();
+
+  // 2) Dramatic Jagged Shadow-Flame Mane Spikes bursting behind Wolf's head & arched spine!
+  const maneSpikes = [
+    [12, -38, 42, -92, 66, -78, 48, -30],
+    [36, -42, 80, -96, 104, -74, 74, -26],
+    [66, -34, 118, -78, 138, -52, 98, -12],
+    [18, 18, 56, 62, 82, 48, 52, 10],
+    [62, 24, 112, 72, 142, 56, 100, 18],
+  ];
+  maneSpikes.forEach(([x0, y0, x1, y1, x2, y2, x3, y3], idx) => {
+    const fl = Math.sin(t * 6.5 + idx * 1.3) * 9;
+    ctx.fillStyle = idx % 2 === 0 ? '#100e20' : '#211a3f';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(x1 + fl * 0.5, y1 + fl, x2 + fl, y2 + fl * 0.8);
+    ctx.quadraticCurveTo(x3 + 8, (y2 + y3) * 0.5, x3, y3);
+    ctx.closePath(); ctx.fill();
+    if (idx < 3) {
+      ctx.strokeStyle = 'rgba(248, 178, 76, 0.52)'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1 + fl * 0.5, y1 + fl, x2 + fl, y2 + fl * 0.8); ctx.stroke();
+    }
+  });
+
+  // Floating glowing shadow embers trailing off Wolf's tail
+  for (let e = 0; e < 7; e++) {
+    const ep = ((t * 0.9 + e * 0.17) % 1);
+    const ex = 60 + e * 24 + ep * 38, ey = -28 + Math.sin(t * 4 + e) * 32 - ep * 22;
+    ctx.fillStyle = e % 2 === 0 ? `rgba(255, 182, 76, ${(1 - ep) * 0.85})` : `rgba(148, 112, 240, ${(1 - ep) * 0.7})`;
+    ctx.beginPath(); ctx.arc(ex, ey, 2.2 + (e % 3), 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 3) Tall Pointed Swept-Back Spectral Wolf Ears!
+  ctx.fillStyle = '#0e0c1b';
+  ctx.beginPath(); ctx.moveTo(-16, -34); ctx.quadraticCurveTo(-8, -86, 16, -104); ctx.quadraticCurveTo(18, -64, 16, -32); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -34); ctx.quadraticCurveTo(30, -84, 54, -92); ctx.quadraticCurveTo(46, -56, 34, -22); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(245, 178, 84, 0.45)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(-10, -40); ctx.quadraticCurveTo(-4, -76, 14, -98); ctx.stroke();
+
+  // 4) Massive Sculpted Wolf Head + Fierce Glowing Throat + Snapping Jaw!
+  ctx.fillStyle = '#110f1f';
+  ctx.beginPath(); ctx.ellipse(4, -14, 48, 38, -0.08, 0, Math.PI * 2); ctx.fill();
+
+  // Articulated Snapping Lower Jaw with Glowing Amber-Gold Spectral Throat Fire!
+  const jawAng = -0.22 - Math.abs(Math.sin(t * 5.2)) * 0.42;
+  // Inner throat glow visible when jaw snaps open
+  const throatG = ctx.createRadialGradient(-24, 6, 2, -24, 6, 30);
+  throatG.addColorStop(0, 'rgba(255, 178, 66, 0.82)'); throatG.addColorStop(1, 'rgba(255, 120, 40, 0)');
+  ctx.fillStyle = throatG; ctx.beginPath(); ctx.arc(-24, 6, 30, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save(); ctx.translate(6, 4); ctx.rotate(jawAng);
+  ctx.fillStyle = '#100e1d';
+  ctx.beginPath(); ctx.moveTo(4, -2); ctx.lineTo(-56, 14); ctx.quadraticCurveTo(-44, 34, 16, 22); ctx.closePath(); ctx.fill();
+  // Curved ivory lower fangs
+  ctx.fillStyle = '#fff8ea';
+  ctx.beginPath(); ctx.moveTo(-48, 12); ctx.lineTo(-42, -7); ctx.lineTo(-35, 10); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-29, 9); ctx.lineTo(-24, -5); ctx.lineTo(-17, 7); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // 5) Authentic Carved Ivory Lamb-Mask on Wolf's Face (Noble Broad Forehead + Canine Snout Ridge, ZERO Bird Beak!)
+  const mg = ctx.createLinearGradient(-56, -46, 26, 8);
+  mg.addColorStop(0, '#fffaf0'); mg.addColorStop(0.65, '#ede2cc'); mg.addColorStop(1, '#c8bca6');
+  ctx.fillStyle = mg;
+  ctx.beginPath();
+  ctx.moveTo(-58, -10); // strong squared wolf snout tip
+  ctx.quadraticCurveTo(-56, -24, -36, -34); // canine nose bridge
+  ctx.bezierCurveTo(-24, -56, 10, -58, 28, -32); // broad rounded lamb-mask crown
+  ctx.quadraticCurveTo(32, -8, 14, 4); // cheek plate
+  ctx.lineTo(-22, 4);
+  ctx.lineTo(-34, -2);
+  ctx.lineTo(-48, 4); // upper fang notch
+  ctx.quadraticCurveTo(-58, 0, -58, -10);
+  ctx.closePath(); ctx.fill();
+
+  // Carved upper fangs beneath ivory snout
+  ctx.fillStyle = '#fff9ee';
+  ctx.beginPath(); ctx.moveTo(-52, 1); ctx.lineTo(-47, 14); ctx.lineTo(-41, 1); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-34, 1); ctx.lineTo(-30, 11); ctx.lineTo(-25, 1); ctx.closePath(); ctx.fill();
+
+  // Carved dark-ink ceremonial swirl & brow groove on Wolf's ivory mask
+  ctx.strokeStyle = '#241d29'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(6, -30, 7.5, 0.2, Math.PI * 1.65); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-34, -22); ctx.quadraticCurveTo(-18, -36, -2, -26); ctx.stroke();
+
+  // Deep dark eye-socket + Fierce Slanted Blazing Amber-Gold Eye!
+  ctx.fillStyle = '#15111e';
+  ctx.beginPath(); ctx.moveTo(-34, -22); ctx.quadraticCurveTo(-17, -33, -4, -18); ctx.quadraticCurveTo(-19, -11, -34, -22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffb53d'; ctx.shadowColor = '#ff8c1a'; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.moveTo(-30, -21); ctx.quadraticCurveTo(-17, -29, -8, -19); ctx.quadraticCurveTo(-18, -15, -30, -21); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff9e6'; ctx.beginPath(); ctx.arc(-18, -21, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+}
+
+// === MASTER FRAME RENDERER (43.5s STUDIO ILLUSTRATION + 1.42x FOREGROUND DEPTH + GRAIN!) ===
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  const groundY = 565;
+
+  const w1 = easeInOutCubic(clamp((t - 11.2) / 4.6));
+  const w2 = easeInOutCubic(clamp((t - 22.8) / 7.2));
+  const heroWX = 260 + w1 * 500 + w2 * 1320;
+
+  const walkAmp =
+    (t >= 11.2 && t <= 15.8 ? Math.sin(clamp((t - 11.2) / 0.45) * Math.PI * 0.5) * (1 - clamp((t - 15.3) / 0.5)) : 0) +
+    (t >= 22.8 && t <= 30.0 ? Math.sin(clamp((t - 22.8) / 0.45) * Math.PI * 0.5) * (1 - clamp((t - 29.4) / 0.6)) : 0);
+
+  const zoomOutP = easeInOutCubic(clamp((t - 5.2) / 3.2));
+  const villagePeek = Math.sin(clamp((t - 6.8) / 4.6) * Math.PI) * 260;
+  const camZoom = lerp(2.55, 1.0, zoomOutP) + (t > 35.6 && t < 39.1 ? smoothstep(35.6, 38.9, t) * 0.24 : 0);
+  const walkScreenOff = smoothstep(8.0, 11.2, t) * (1 - smoothstep(28.6, 30.8, t));
+  const heroScreenX = lerp(W * 0.50, W * 0.30, walkScreenOff);
+  const camX = heroWX - heroScreenX + villagePeek;
+  const focusY = lerp(groundY - 205, H * 0.5, zoomOutP);
+
+  let shake = 0;
+  [17.8, 18.6, 19.4].forEach(st => { if (t >= st && t < st + 0.18) shake = Math.max(shake, (1 - (t - st) / 0.18) * 7); });
+  if (t >= 39.1 && t < 39.65) shake = (1 - (t - 39.1) / 0.55) * 22;
+  const shX = shake ? Math.sin(t * 95) * shake : 0;
+  const shY = shake ? Math.cos(t * 112) * shake : 0;
+
+  const pSun = smoothstep(5.4, 8.2, t);
+  const pAsh = smoothstep(19.3, 21.8, t) * (1 - smoothstep(22.8, 24.8, t));
+  const pFor = smoothstep(22.6, 25.0, t);
+  const pSnow = smoothstep(33.2, 36.2, t);
+  const pSplit = smoothstep(39.05, 39.3, t);
+
+  let topCol = lerpRGB([18, 13, 38], [68, 28, 44], pSun);
+  let midCol = lerpRGB([44, 28, 76], [202, 92, 56], pSun);
+  let botCol = lerpRGB([24, 18, 42], [248, 188, 112], pSun);
+  if (pAsh > 0) { topCol = lerpRGB([68, 28, 44], [30, 34, 44], pAsh); midCol = lerpRGB([202, 92, 56], [62, 70, 82], pAsh); botCol = lerpRGB([248, 188, 112], [104, 114, 126], pAsh); }
+  if (pFor > 0) { topCol = lerpRGB([30, 34, 44], [12, 36, 34], pFor); midCol = lerpRGB([62, 70, 82], [28, 82, 74], pFor); botCol = lerpRGB([104, 114, 126], [92, 168, 150], pFor); }
+  if (t >= 30.2 && t < 35.6) {
+    const dw = Math.max(0, Math.sin((t - 30.2) * 3.6)) * (1 - pSnow * 0.85);
+    topCol = lerpRGB([10, 16, 30], [112, 58, 52], dw); midCol = lerpRGB([22, 38, 56], [216, 120, 68], dw); botCol = lerpRGB([46, 72, 92], [246, 192, 118], dw);
+  } else if (pSnow > 0) { topCol = lerpRGB([12, 36, 34], [9, 14, 24], pSnow); midCol = lerpRGB([28, 82, 74], [20, 34, 50], pSnow); botCol = lerpRGB([92, 168, 150], [44, 68, 90], pSnow); }
+  if (pSplit > 0) { topCol = '#080a14'; midCol = '#131826'; botCol = '#1a1622'; }
+
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, topCol); sky.addColorStop(0.55, midCol); sky.addColorStop(1, botCol);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Subtle etched mythic starfield + faint celestial astrolabe arcs in twilight/night sky!
+  const starVis = clamp(1 - pSun * 0.72 + pSnow * 0.7 + pSplit * 0.8);
+  if (starVis > 0.05) {
+    ctx.fillStyle = '#f5ebd6';
+    STARS.forEach(s => {
+      ctx.globalAlpha = starVis * (0.28 + 0.42 * (0.5 + 0.5 * Math.sin(t * 2.2 + s.ph)));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = starVis * 0.1;
+    ctx.strokeStyle = '#efe6d5'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, 310, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, 440, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.save();
+  ctx.translate(W * 0.5 + shX, H * 0.5 + shY);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W * 0.5, -focusY);
+
+  // --- CELESTIAL SUN / MOON & MILLENNIUM CYCLE ---
+  if (t >= 30.2 && t < 35.8) {
+    const ang = (t - 30.2) * 3.6, cxO = W * 0.5, cyO = groundY - 40, rad = 435;
+    ctx.strokeStyle = 'rgba(239,230,213,0.16)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 10]);
+    ctx.beginPath(); ctx.arc(cxO, cyO, rad, Math.PI, 0); ctx.stroke(); ctx.setLineDash([]);
+    const sxO = cxO - Math.cos(ang) * rad, syO = cyO - Math.sin(ang) * rad;
+    if (syO < groundY) {
+      const sg = ctx.createRadialGradient(sxO, syO, 10, sxO, syO, 145);
+      sg.addColorStop(0, 'rgba(255,218,125,0.78)'); sg.addColorStop(1, 'rgba(255,180,80,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sxO, syO, 145, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe8a3'; ctx.beginPath(); ctx.arc(sxO, syO, 34, 0, Math.PI * 2); ctx.fill();
+    }
+    const mxO = cxO - Math.cos(ang + Math.PI) * rad, myO = cyO - Math.sin(ang + Math.PI) * rad;
+    if (myO < groundY) {
+      const mg = ctx.createRadialGradient(mxO, myO, 10, mxO, myO, 135);
+      mg.addColorStop(0, 'rgba(170,235,248,0.68)'); mg.addColorStop(1, 'rgba(140,210,235,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mxO, myO, 135, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8f9fc'; ctx.beginPath(); ctx.arc(mxO, myO, 30, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    const baseSunX = 955 - camX * 0.07;
+    const baseSunY = lerp(210, 285, pSun) - pSnow * 105;
+    const sunX = lerp(baseSunX, W * 0.50, pSplit);
+    const sunY = lerp(baseSunY, 275, pSplit);
+    const sunR = lerp(44, 62, pSplit);
+    const orbG = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, lerp(240, 290, pSplit));
+    orbG.addColorStop(0, pSnow > 0.5 || pAsh > 0.5 ? 'rgba(182,232,244,0.46)' : 'rgba(255,232,165,0.68)');
+    orbG.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.fillStyle = orbG; ctx.beginPath(); ctx.arc(sunX, sunY, lerp(240, 290, pSplit), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pSnow > 0.5 || pAsh > 0.5 ? '#e4f5f9' : '#fff2c9';
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Sculpted Multi-Layered Clouds
+  [[160, 122, 1.15], [640, 96, 0.95], [1120, 138, 1.3], [1640, 104, 1.05], [2180, 128, 1.2]].forEach(([wx, cy, sc]) => {
+    drawSculptedCloud(wx - camX * 0.14 + t * 9, cy, sc,
+      pSnow > 0.5 || pAsh > 0.5 ? 'rgba(108,136,158,0.22)' : 'rgba(255,212,168,0.2)',
+      pSnow > 0.5 || pAsh > 0.5 ? 'rgba(180,230,242,0.16)' : 'rgba(255,198,118,0.28)');
+  });
+
+  // --- 2-TIER PAINTERLY CURVED MOUNTAIN RANGES (Smooth Rolling Ridges, Zero Jagged Triangles!) ---
+  const drawRidge = (par, baseY, amp, col, rimCol) => {
+    const off = -camX * par;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(-500, H);
+    const step = 220;
+    let prevX = off - 3 * step, prevY = baseY + Math.sin(-3 * 1.45 + par * 9) * amp;
+    ctx.lineTo(prevX, prevY);
+    for (let i = -2; i <= 16; i++) {
+      const mx = off + i * step;
+      const my = baseY + Math.sin(i * 1.45 + par * 9) * amp + Math.cos(i * 0.7) * (amp * 0.32);
+      const cxM = (prevX + mx) * 0.5, cyM = (prevY + my) * 0.5;
+      ctx.quadraticCurveTo(prevX, prevY, cxM, cyM);
+      prevX = mx; prevY = my;
+    }
+    ctx.lineTo(W + 700, H); ctx.closePath(); ctx.fill();
+    if (rimCol) {
+      ctx.strokeStyle = rimCol; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      prevX = off - 3 * step; prevY = baseY + Math.sin(-3 * 1.45 + par * 9) * amp;
+      ctx.moveTo(prevX, prevY);
+      for (let i = -2; i <= 16; i++) {
+        const mx = off + i * step;
+        const my = baseY + Math.sin(i * 1.45 + par * 9) * amp + Math.cos(i * 0.7) * (amp * 0.32);
+        ctx.quadraticCurveTo(prevX, prevY, (prevX + mx) * 0.5, (prevY + my) * 0.5);
+        prevX = mx; prevY = my;
+      }
+      ctx.stroke();
+    }
+  };
+  drawRidge(0.15, 312, 62, pFor > 0.5 ? '#153a36' : pSnow > 0.5 ? '#182636' : pAsh > 0.5 ? '#353c48' : '#532c44',
+    pSnow > 0.4 ? `rgba(200,235,248,${0.25 * pSnow})` : 'rgba(255,205,155,0.16)');
+  drawRidge(0.28, 382, 54, pFor > 0.5 ? '#0f2926' : pSnow > 0.5 ? '#111b28' : pAsh > 0.5 ? '#242a34' : '#311b30', null);
+
+  // Soft horizon atmospheric haze separating mountains from village/forest!
+  const hazeG = ctx.createLinearGradient(0, 380, 0, groundY);
+  hazeG.addColorStop(0, 'rgba(255,220,175,0)');
+  hazeG.addColorStop(1, pSnow > 0.4 ? 'rgba(130,180,205,0.18)' : pFor > 0.4 ? 'rgba(110,210,190,0.15)' : pAsh > 0.4 ? 'rgba(120,130,145,0.12)' : 'rgba(255,190,120,0.15)');
+  ctx.fillStyle = hazeG; ctx.fillRect(-400, 380, W + 800, groundY - 380);
+
+  // --- OPENING CLOSE-UP MYTHIC TWILIGHT HALO & DRIFTING SPIRIT MOTES (Cinema Poster Framing!) ---
+  if (zoomOutP < 0.95) {
+    const introA = 1 - zoomOutP;
+    const hx = heroWX - camX, hy = groundY - 210;
+    const backHalo = ctx.createRadialGradient(hx, hy, 12, hx, hy, 170);
+    backHalo.addColorStop(0, `rgba(143, 220, 211, ${0.24 * introA})`);
+    backHalo.addColorStop(0.55, `rgba(160, 118, 185, ${0.14 * introA})`);
+    backHalo.addColorStop(1, 'rgba(20, 14, 38, 0)');
+    ctx.fillStyle = backHalo; ctx.beginPath(); ctx.arc(hx, hy, 170, 0, Math.PI * 2); ctx.fill();
+    // Subtle etched crescent halo ring behind Pale Man's head
+    ctx.strokeStyle = `rgba(235, 222, 198, ${0.18 * introA})`; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(hx, hy, 78, 0, Math.PI * 2); ctx.stroke();
+    // Floating twilight spirit motes scattered organically around him
+    for (let m = 0; m < 14; m++) {
+      const mx = hx + Math.sin(m * 2.37 + 0.5) * 190 + Math.sin(t * 0.8 + m) * 14;
+      const my = hy - 70 + ((m * 43 - t * 14) % 150 + 150) % 150;
+      ctx.fillStyle = m % 2 === 0 ? `rgba(143,220,211,${0.48 * introA})` : `rgba(245,196,105,${0.44 * introA})`;
+      ctx.beginPath(); ctx.arc(mx, my, 1.3 + (m % 3) * 0.65, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // --- 0.56x MIDGROUND HILLSIDE VILLAGE SILHOUETTE (Bell Tower + Distant Warm Cottages!) ---
+  const townOff = -camX * 0.56;
+  const townGlow = clamp(1 - smoothstep(18.0, 20.0, t));
+  ctx.save();
+  ctx.fillStyle = pAsh > 0.4 ? '#222630' : '#2c1522';
+  // Distant bell tower spire + clustered storybook roofs behind main street
+  const bgTownX = townOff + 560;
+  if (bgTownX > -450 && bgTownX < W + 450) {
+    // Gothic bell tower
+    ctx.fillRect(bgTownX + 185, groundY - 295, 42, 295);
+    ctx.beginPath(); ctx.moveTo(bgTownX + 178, groundY - 295); ctx.lineTo(bgTownX + 206, groundY - 365); ctx.lineTo(bgTownX + 234, groundY - 295); ctx.closePath(); ctx.fill();
+    // Distant hillside cottages
+    [[20, 125, 95], [105, 145, 88], [240, 138, 102], [335, 118, 90], [425, 132, 84]].forEach(([ox, ch, cw]) => {
+      ctx.fillRect(bgTownX + ox, groundY - ch, cw, ch);
+      ctx.beginPath(); ctx.moveTo(bgTownX + ox - 8, groundY - ch); ctx.lineTo(bgTownX + ox + cw * 0.5, groundY - ch - 46); ctx.lineTo(bgTownX + ox + cw + 8, groundY - ch); ctx.closePath(); ctx.fill();
+      if (townGlow > 0.05) {
+        ctx.fillStyle = `rgba(255, 205, 112, ${0.55 * townGlow})`;
+        ctx.fillRect(bgTownX + ox + cw * 0.35, groundY - ch + 26, 12, 16);
+        ctx.fillRect(bgTownX + ox + cw * 0.62, groundY - ch + 26, 12, 16);
+        ctx.fillStyle = pAsh > 0.4 ? '#222630' : '#2c1522';
+      }
+    });
+  }
+  ctx.restore();
+
+  // --- 0.62x DISTANT MISTY PINE FOREST DEPTH LAYER (Rich Multi-Plane Forest!) ---
+  ctx.save();
+  ctx.fillStyle = pSnow > 0.4 ? 'rgba(18, 34, 48, 0.72)' : 'rgba(13, 42, 39, 0.68)';
+  for (let i = 0; i < 14; i++) {
+    const btx = 880 + i * 82 - camX * 0.62;
+    if (btx < -120 || btx > W + 120) continue;
+    const bth = 165 + (i % 4) * 34;
+    ctx.beginPath();
+    ctx.moveTo(btx, groundY - bth); ctx.lineTo(btx + 36, groundY); ctx.lineTo(btx - 36, groundY);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  // Emerald Forest Volumetric God Rays
+  if (pFor > 0.05 && pSnow < 0.95) {
+    ctx.save(); ctx.globalAlpha = pFor * (1 - pSnow) * 0.19;
+    ctx.fillStyle = '#baf7e8';
+    for (let i = 0; i < 5; i++) {
+      const rx = 1300 + i * 150 - camX;
+      ctx.beginPath(); ctx.moveTo(rx, -60); ctx.lineTo(rx + 74, -60); ctx.lineTo(rx - 155, H); ctx.lineTo(rx - 245, H); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // --- ARCHITECTURAL STORYBOOK VILLAGE (Stone Wall + Festoon String Lights + Curved Gables!) ---
+  // Low mossy stone garden wall & wrought-iron fence connecting the village street
+  const wallX = 505 - camX;
+  if (wallX < W + 100 && wallX + 780 > -100) {
+    ctx.fillStyle = '#221720';
+    ctx.fillRect(wallX, groundY - 34, 770, 34);
+    ctx.fillStyle = '#33222b';
+    ctx.fillRect(wallX - 4, groundY - 38, 778, 6);
+  }
+  const shutterOpen = (slamT) => t < slamT ? 1 : Math.max(0, 1 - easeOutBack(clamp((t - slamT) / 0.24)));
+  const lantSw = Math.sin(t * 2.1) * 0.15;
+  const vState = t < 17.1 ? 1 : 2;
+  const warmRim = pAsh > 0.5 ? 'rgba(180,195,210,0.22)' : 'rgba(255,208,136,0.52)';
+  drawStorybookHouse(550 - camX, groundY, 200, 228, ['#381620', '#5e242c', '#7a3f38', '#442026', warmRim], shutterOpen(17.8), lantSw, t, 0, false);
+  drawStorybookHouse(792 - camX, groundY, 218, 265, ['#421820', '#6e2a2e', '#8e4c3d', '#4c2428', warmRim], shutterOpen(18.6), -lantSw * 1.1, t + 1.2, vState, true);
+  drawStorybookHouse(1048 - camX, groundY, 192, 214, ['#31141e', '#522028', '#6c3632', '#3c1c24', warmRim], shutterOpen(19.4), lantSw * 0.9, t + 2.5, 0, false);
+
+  // Warm Festoon Lantern Strings draped between houses (dim out when shutters slam!)
+  const drawFestoon = (x1, y1, x2, y2, lit) => {
+    const sx1 = x1 - camX, sx2 = x2 - camX;
+    if (sx2 < -40 || sx1 > W + 40) return;
+    ctx.strokeStyle = '#191016'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx1, y1); ctx.quadraticCurveTo((sx1 + sx2) * 0.5, (y1 + y2) * 0.5 + 32, sx2, y2); ctx.stroke();
+    for (let k = 1; k <= 4; k++) {
+      const u = k / 5;
+      const lx = (1 - u) * (1 - u) * sx1 + 2 * (1 - u) * u * ((sx1 + sx2) * 0.5) + u * u * sx2;
+      const ly = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * ((y1 + y2) * 0.5 + 32) + u * u * y2;
+      if (lit > 0.05) {
+        const fg = ctx.createRadialGradient(lx, ly + 4, 1, lx, ly + 4, 18);
+        fg.addColorStop(0, `rgba(255, 224, 128, ${0.85 * lit})`); fg.addColorStop(1, 'rgba(255, 165, 60, 0)');
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(lx, ly + 4, 18, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = lit > 0.05 ? `rgba(255, 236, 170, ${0.35 + 0.65 * lit})` : '#2a222a';
+      ctx.beginPath(); ctx.arc(lx, ly + 4, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  drawFestoon(748, groundY - 196, 804, groundY - 228, shutterOpen(17.8));
+  drawFestoon(1008, groundY - 212, 1054, groundY - 186, shutterOpen(19.4));
+
+  // --- SCULPTED ANCIENT FOREST TREES + FLOATING FIREFLIES ---
+  for (let i = 0; i < 9; i++) {
+    drawSculptedTree(1295 + i * 102 - camX, groundY, 245 + (i % 3) * 58, i, pSnow, t);
+  }
+  if (pFor > 0.1 && pSnow < 0.85) {
+    FIREFLIES.forEach(f => {
+      const fx = f.wx - camX + Math.sin(t * 1.7 + f.ph) * 18;
+      const fy = f.y + Math.cos(t * 1.3 + f.ph) * 14;
+      const a = pFor * (1 - pSnow) * (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 4.5 + f.ph)));
+      const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 14);
+      fg.addColorStop(0, `rgba(175,255,220,${a})`); fg.addColorStop(1, 'rgba(175,255,220,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 14, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  // --- GRACEFUL FOREST STAG & SCULPTED SWALLOWS ---
+  drawForestStag(1745 - camX, groundY, smoothstep(25.3, 25.75, t), smoothstep(26.0, 28.8, t), t);
+
+  BIRDS.forEach(b => {
+    const bp = clamp((t - 26.0) / 2.6);
+    const bx = b.wx0 - camX + bp * b.vx * 1.8, by = b.y0 + bp * b.vy * 1.8 + Math.sin(t * 8 + b.ph) * 8;
+    const flap = bp > 0 ? Math.sin(t * 22 + b.ph) * 15 : Math.sin(t * 2.5 + b.ph) * 2;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(b.s, b.s);
+    ctx.fillStyle = '#0d1a1c';
+    ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(-4, -2); ctx.lineTo(10, 0); ctx.lineTo(-4, 4); ctx.lineTo(-14, 6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f2e8d6'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-1, -1); ctx.quadraticCurveTo(-10, -12 - flap, -22, -5 - flap);
+    ctx.moveTo(2, -1); ctx.quadraticCurveTo(12, -12 - flap, 24, -5 - flap); ctx.stroke();
+    ctx.restore();
+  });
+
+  // --- COBBLESTONE GROUND PLANE + SNOW DUSTING + WITHERING / FROSTED WILDFLOWERS ---
+  const gg = ctx.createLinearGradient(0, groundY, 0, H);
+  gg.addColorStop(0, pSnow > 0.3 ? lerpRGB([36, 28, 40], [182, 210, 224], pSnow * 0.48) : '#241c28');
+  gg.addColorStop(0.35, '#15121d'); gg.addColorStop(1, '#090810');
+  ctx.fillStyle = gg; ctx.fillRect(-450, groundY, W + 900, H - groundY + 130);
+  // Perspective layered flagstones
+  ctx.fillStyle = 'rgba(239, 230, 213, 0.08)';
+  for (let i = 0; i < 32; i++) {
+    const rx = i * 86 - (camX % 86);
+    ctx.beginPath(); ctx.roundRect(rx, groundY + 10 + (i % 3) * 15, 50, 7, 3.5); ctx.fill();
+  }
+
+  FLOWERS.forEach(f => {
+    const fx = f.wx - camX; if (fx < -40 || fx > W + 40) return;
+    const wProg = Math.max(smoothstep(f.wx - 35, f.wx + 40, heroWX), pSnow);
+    ctx.save(); ctx.translate(fx, groundY + 4);
+    const droop = f.lean + wProg * 0.96;
+    ctx.strokeStyle = wProg > 0.5 ? '#4c5864' : '#58a87e'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(droop * 14, -f.h * 0.6, droop * 24, -f.h * (1 - wProg * 0.35)); ctx.stroke();
+    const px = droop * 24, py = -f.h * (1 - wProg * 0.35);
+    ctx.fillStyle = pSnow > 0.45 ? '#9cb2c2' : (wProg > 0.5 ? '#5e6672' : f.color);
+    const pr = 4.2 * (1 - wProg * 0.32);
+    for (let k = 0; k < f.petals; k++) {
+      const a = (k / f.petals) * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(px + Math.cos(a) * pr * 0.75, py + Math.sin(a) * pr * 0.75, pr * 0.65, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = pSnow > 0.45 ? '#7c92a4' : (wProg > 0.5 ? '#3d444d' : '#fff4cf');
+    ctx.beginPath(); ctx.arc(px, py, pr * 0.45, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  // --- HERO SCULPTED PALE MAN RIG ---
+  const blink = (t < 0.85 ? 1 - smoothstep(0.35, 0.85, t) : (Math.sin(t * 1.65) > 0.965 ? (Math.sin(t * 1.65) - 0.965) * 28 : 0));
+  const reachAmt = smoothstep(16.2, 17.1, t) * (1 - smoothstep(19.6, 21.4, t));
+  const headTilt = (smoothstep(19.6, 20.8, t) * (1 - smoothstep(22.2, 23.0, t))) + (smoothstep(34.6, 35.8, t) * (1 - smoothstep(37.2, 38.0, t)));
+  const sorrow = smoothstep(19.4, 20.4, t) * (1 - smoothstep(23.5, 25.0, t)) + smoothstep(34.0, 35.6, t) * (1 - smoothstep(38.5, 39.2, t));
+  const axeRaise = smoothstep(36.8, 38.2, t);
+  const axeCleave = smoothstep(38.9, 39.12, t);
+  const splitProg = smoothstep(39.1, 40.5, t);
+
+  drawPaleManStudio(heroWX - camX, groundY, {
+    walkPhase: t * (Math.PI / BEAT) * 1.05, walkAmp, reachAmt, axeRaise, axeCleave, blink, headTilt, sorrow: clamp(sorrow), windT: t, splitProg
+  });
+
+  // --- AXE SPLIT & SCULPTED KINDRED TWINS ---
+  const splitCX = heroWX - camX, splitCY = groundY - 135;
+  if (t >= 39.06 && t < 39.8) {
+    const sp = 1 - (t - 39.06) / 0.74;
+    ctx.save(); ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 6 * sp; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 26;
+    ctx.beginPath(); ctx.moveTo(splitCX, 0); ctx.lineTo(splitCX - 8, H * 0.5); ctx.lineTo(splitCX + 6, H); ctx.stroke();
+    ctx.restore();
+  }
+  if (t >= 39.1) {
+    const dtS = t - 39.1;
+    if (dtS < 2.2) {
+      SHARDS.forEach(s => {
+        ctx.save(); ctx.translate(splitCX + s.vx * dtS, splitCY + s.vy * dtS + 250 * dtS * dtS);
+        ctx.rotate(s.rot + dtS * 6); ctx.globalAlpha = clamp(1 - dtS / 2.0);
+        ctx.fillStyle = s.col;
+        ctx.beginPath(); ctx.moveTo(0, -s.sz); ctx.lineTo(s.sz * 0.7, s.sz * 0.6); ctx.lineTo(-s.sz * 0.6, s.sz * 0.4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    }
+    drawKindredStudio(splitCX, splitCY - 22, dtS / 1.5, t);
+  }
+
+  // Slow-motion Snowflakes
+  if (t > 31.8) {
+    const sa = clamp((t - 31.8) / 1.8) * (1 - clamp((t - 40.5) / 2.0) * 0.55);
+    const sp = (t >= 35.6 && t < 39.1) ? 0.35 : 1.0;
+    ctx.fillStyle = `rgba(235, 248, 255, ${0.76 * sa})`;
+    for (let i = 0; i < 56; i++) {
+      ctx.beginPath(); ctx.arc(((i * 97 + t * 85 * sp) % (W + 80)) - 40, ((i * 63 + t * 105 * sp) % H), 1.8 + (i % 3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // --- 1.42x FOREGROUND CINEMA FRAMING SILHOUETTES (Swaying Reeds, Boulders & Framing Roots!) ---
+  if (zoomOutP > 0.35) {
+    ctx.save(); ctx.globalAlpha = smoothstep(0.35, 0.9, zoomOutP) * 0.85;
+    ctx.fillStyle = '#09070e';
+    const fgOff = -camX * 1.42;
+    for (let i = 0; i < 12; i++) {
+      const fx = fgOff + 220 + i * 380;
+      if (fx < -120 || fx > W + 120) continue;
+      ctx.beginPath(); ctx.ellipse(fx, H - 10, 48 + (i % 3) * 16, 26, 0, Math.PI, 0); ctx.fill();
+      for (let g = -2; g <= 2; g++) {
+        const sw = Math.sin(t * 2.2 + i + g) * 8;
+        ctx.strokeStyle = '#09070e'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(fx + g * 12, H); ctx.quadraticCurveTo(fx + g * 16 + sw, H - 48, fx + g * 20 + sw * 1.6, H - 72 - (g % 2) * 18); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  ctx.restore(); // end camera transform
+
+  // --- FINAL TITLE POP ---
+  if (t >= 40.8) {
+    const tp = easeOutBack(clamp((t - 40.8) / 0.65));
+    ctx.save(); ctx.translate(W * 0.5, H * 0.16); ctx.scale(tp, tp);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e6';
+    ctx.shadowColor = 'rgba(143,220,211,0.65)'; ctx.shadowBlur = 20;
+    ctx.font = '700 46px "Noto Serif CJK SC", "Songti SC", serif';
+    ctx.fillText('双 生 之 灵  ·  千 珏', 0, 0);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#f2ba60'; ctx.font = '600 15px ui-sans-serif, system-ui, sans-serif';
+    ctx.fillText('EP01 第一幕绘本精修版 · 下接官方短篇《完美的临终》', 0, 32);
+    ctx.restore();
+  }
+
+  // Ivory Split Flash
+  if (t >= 39.1 && t < 39.6) {
+    ctx.fillStyle = `rgba(255, 250, 238, ${(1 - (t - 39.1) / 0.5) * 0.88})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // --- 12FPS HAND-CRAFTED PARCHMENT / FILM GRAIN OVERLAY + CINEMA VIGNETTE ---
+  ctx.save();
+  const gStep = Math.floor(t * 12);
+  ctx.translate((gStep * 37) % 160 - 160, (gStep * 53) % 160 - 160);
+  ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, W + 320, H + 320);
+  ctx.restore();
+
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.7);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(5,4,10,0.56)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  // Subtitles & Meta
+  let sub = '', cls = 'sub', lbl = '① 慢镜睁眼 · 绘本精修版';
+  if (t < 1.2) { sub = '你有没有想过——'; cls = 'sub accent'; lbl = '① 慢镜睁眼 · 悬念气口'; }
+  else if (t < 5.6) { sub = '连死神千珏，也会怕孤单。'; cls = 'sub accent'; lbl = '① 异色瞳睁开 · 高挑雕花骨骼特写'; }
+  else if (t < 11.2) { sub = '很久很久以前，人间灯火温暖，\n而千珏还只是一个苍白的男人，留着漆黑长发。'; cls = 'sub'; lbl = '② 平滑拉远 · 远景钟楼古镇与瓦片街景'; }
+  else if (t < 16.0) { sub = '他从不伤害谁，只是安静地走在人间。\n可他走过的地方，盛开的野花也会瞬间低头枯萎。'; cls = 'sub'; lbl = '③ 慢步入村 · 五瓣野花逐朵低头枯萎'; }
+  else if (t < 19.6) { sub = '他停在酒馆窗前，只想伸手打个招呼——\n整条街的木窗，却“啪、啪、啪”全在他面前钉死！'; cls = 'sub accent'; lbl = '③ 伸手张指 → 窗内惊恐 → 拍窗串灯全熄'; }
+  else if (t < 22.8) { sub = '晚霞熄灭了。他悬在半空的手，一点点垂了下来。'; cls = 'sub whisper'; lbl = '③ 3秒心碎留白 · 眉毛蹙起、暖霞褪灰'; }
+  else if (t < 26.0) { sub = '他只好独自走进深林……'; cls = 'sub'; lbl = '④ 纵深古林萤火 · 长角森鹿悠闲吃草'; }
+  else if (t < 30.2) { sub = '可连林子里的麋鹿与飞鸟，也在他靠近前惊恐逃散。\n他赢了世上每一场追逐，却从未有过一个朋友。'; cls = 'sub'; lbl = '④ 森鹿惊抬头跃逃 + 燕群振翅冲天'; }
+  else if (t < 35.6) { sub = '百年过去，千年过去。\n日月在头顶轮转不休，暴雪越下越冷……'; cls = 'sub'; lbl = '⑤ 日月轮转千年 · 树冠结霜积雪'; }
+  else if (t < 39.1) { sub = '他实在……太孤单了。\n于是，他举起新月巨斧，对准自己的正中央——'; cls = 'sub whisper'; lbl = '⑥ 慢雪真空静音 · 雕纹新月斧蓄力'; }
+  else { sub = '亲手把自己劈成了两半！\n永猎双子·千珏就此诞生——只为了永远，都有一个朋友。'; cls = 'sub accent'; lbl = '⑥ 闪电劈裂 · 流光羊灵与暗焰狼灵诞生'; }
+
+  subEl.textContent = sub; subEl.className = cls; phaseLabel.textContent = lbl;
+  const pct = (t / DURATION) * 100;
+  fillEl.style.width = pct + '%'; thumbEl.style.left = pct + '%';
+  tcEl.textContent = `${t.toFixed(1).padStart(4,'0')}s / ${DURATION.toFixed(1)}s`;
+}
+
+function tick(now) {
+  if (!lastPerf) lastPerf = now;
+  const dt = Math.min(0.05, (now - lastPerf) / 1000);
+  lastPerf = now;
+  if (playing) {
+    curTime += dt;
+    if (curTime >= DURATION) { curTime = DURATION; playing = false; playBtn.textContent = '▶ 重播'; }
+    else updateAudio(curTime);
+  }
+  render(curTime);
+  requestAnimationFrame(tick);
+}
+
+function toggle() {
+  initAudio();
+  if (curTime >= DURATION) { curTime = 0; fired.clear(); lastBeat = -1; }
+  playing = !playing; overlay.classList.add('hidden');
+  playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  if (!playing && windGain && padGain) {
+    windGain.gain.setTargetAtTime(0.0001, actx.currentTime, 0.15);
+    padGain.gain.setTargetAtTime(0.0001, actx.currentTime, 0.15);
+  }
+}
+function jump(t) {
+  initAudio(); curTime = clamp(t, 0, DURATION);
+  fired.clear(); lastBeat = Math.floor(curTime / BEAT) - 1;
+  if (curTime > 1.0) fired.add('open');
+  if (curTime > 18.0) fired.add('sh1');
+  if (curTime > 18.8) fired.add('sh2');
+  if (curTime > 19.6) fired.add('sh3');
+  if (curTime > 26.3) fired.add('birds');
+  if (curTime > 30.8) fired.add('cycleChime');
+  if (curTime > 37.3) fired.add('hoist');
+  if (curTime > 39.3) fired.add('split');
+  overlay.classList.add('hidden'); playing = true; playBtn.textContent = '⏸ 暂停';
+}
+
+let hasStarted = false;
+const origToggle = toggle;
+function startOrToggle() {
+  if (!hasStarted && !playing) {
+    hasStarted = true;
+    curTime = 0; fired.clear(); lastBeat = -1;
+  }
+  origToggle();
+}
+stage.addEventListener('click', startOrToggle);
+playBtn.addEventListener('click', startOrToggle);
+restartBtn.addEventListener('click', () => { hasStarted = true; jump(0); });
+muteBtn.addEventListener('click', () => {
+  muted = !muted; if (master) master.gain.value = muted ? 0 : 0.92;
+  muteBtn.textContent = muted ? '🔇 已静音' : '🔊 声音开';
+});
+document.querySelectorAll('.jmp').forEach(b => b.addEventListener('click', () => { hasStarted = true; jump(parseFloat(b.dataset.t)); }));
+scrub.addEventListener('click', (e) => { hasStarted = true; const r = scrub.getBoundingClientRect(); jump(clamp((e.clientX - r.left) / r.width) * DURATION); });
+
+const qsT = new URLSearchParams(location.search).get('t');
+if (qsT !== null && !isNaN(parseFloat(qsT))) {
+  curTime = clamp(parseFloat(qsT), 0, DURATION);
+  hasStarted = true;
+  overlay.style.display = 'none';
+  render(curTime);
+} else {
+  curTime = 1.8;
+  render(curTime);
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

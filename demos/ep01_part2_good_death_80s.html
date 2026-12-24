@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>EP01《双生之灵·千珏》下篇 80秒精修 Demo（官方正史《完美的临终》· 无旁白纯视听）</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #09080f; color: #efe8dc;
+    font-family: "Noto Sans CJK SC", "PingFang SC", ui-sans-serif, system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 10px; min-height: 100vh;
+  }
+  .wrap { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 8px; }
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    border-radius: 12px; overflow: hidden; background: #07060c;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.85), 0 0 0 1px rgba(235,215,180,0.12);
+    cursor: pointer; user-select: none;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .sub-layer {
+    position: absolute; left: 6%; right: 6%; bottom: 4.5%; text-align: center;
+    pointer-events: none; z-index: 6;
+  }
+  .sub {
+    display: inline-block; max-width: 92%;
+    font-family: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    font-size: clamp(15px, 2.2vw, 24px); font-weight: 700; letter-spacing: 0.06em; line-height: 1.5;
+    color: #fffaf0; white-space: pre-line;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.98), 0 0 3px rgba(0,0,0,1), 0 0 28px rgba(0,0,0,0.75);
+    transition: opacity 0.28s ease;
+  }
+  .sub.accent { color: #ffdfa2; }
+  .sub.whisper { color: #bfece7; font-style: italic; }
+  .sub.cold { color: #e6f7fa; letter-spacing: 0.12em; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(7,6,12,0.34); z-index: 12; transition: opacity 0.25s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .play-pill {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 13px 26px; border-radius: 999px;
+    background: linear-gradient(135deg, #efc472, #cf8d40); color: #16100a;
+    font-weight: 800; font-size: 15px; box-shadow: 0 12px 38px rgba(0,0,0,0.68);
+  }
+  .play-pill small { font-size: 11px; font-weight: 600; opacity: 0.85; }
+  .controls {
+    display: flex; flex-direction: column; gap: 7px; padding: 10px 12px;
+    border-radius: 10px; background: #13111c; border: 1px solid rgba(235,215,180,0.1);
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  button {
+    background: #201d2e; color: #efe8dc; border: 1px solid rgba(235,215,180,0.16);
+    border-radius: 7px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #2c2840; border-color: rgba(240,196,114,0.45); }
+  button.primary { background: linear-gradient(135deg, #e8bc6c, #c4843a); color: #16100a; border: none; }
+  .scrub {
+    flex: 1; min-width: 150px; height: 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); position: relative; cursor: pointer;
+  }
+  .fill {
+    height: 100%; border-radius: 999px; width: 0%;
+    background: linear-gradient(90deg, #8fdcd3 0%, #6894b8 32%, #e8a454 58%, #d94646 76%, #8fdcd3 86%, #ffd28a 100%);
+  }
+  .thumb {
+    position: absolute; top: 50%; left: 0%; width: 13px; height: 13px; border-radius: 50%;
+    background: #fff7e6; transform: translate(-50%,-50%); box-shadow: 0 0 8px rgba(0,0,0,0.7);
+  }
+  .tc { font-variant-numeric: tabular-nums; font-size: 11px; color: #c7bfb0; min-width: 84px; text-align: right; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .phase { font-size: 11.5px; color: #b8b0a0; }
+  .jumps { display: flex; gap: 5px; flex-wrap: wrap; }
+  .jmp { padding: 3px 8px; font-size: 11px; background: #191625; color: #d5ccbc; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="sub-layer"><div class="sub" id="sub"></div></div>
+    <div class="overlay" id="overlay">
+      <div class="play-pill">
+        <span>▶ 播放 80 秒 · 下篇精修 Demo（官方正史《完美的临终》）</span>
+        <small>纯视听无旁白 · 双变形转场 × 狼吼磕牙 × 6秒真空静音 × 满场百面具反打</small>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <button class="primary" id="playBtn">▶ 播放</button>
+      <button id="muteBtn">🔊 声音开</button>
+      <div class="scrub" id="scrub"><div class="fill" id="fill"></div><div class="thumb" id="thumb"></div></div>
+      <div class="tc" id="tc">00.0s / 80.0s</div>
+      <button id="restartBtn">↺ 重播</button>
+    </div>
+    <div class="meta-row">
+      <div class="phase" id="phaseLabel">① 星环变形油灯 · 荒野断车</div>
+      <div class="jumps">
+        <button class="jmp" data-t="0">① 星环变油灯 0s</button>
+        <button class="jmp" data-t="7.5">② 荒野遇千珏 7.5s</button>
+        <button class="jmp" data-t="22.5">③ 演戏与狼吼 22.5s</button>
+        <button class="jmp" data-t="31.0">④ 暴雨狂奔变幕 31s</button>
+        <button class="jmp" data-t="46.0">⑤ 王宫谢幕 46s</button>
+        <button class="jmp" data-t="57.0">⑥ 真空静音 57s</button>
+        <button class="jmp" data-t="63.0">⑦ 满场百面具 63s</button>
+        <button class="jmp" data-t="72.5">⑧ 破晓闭环 72.5s</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const W = 1280, H = 720, DURATION = 80.0, BEAT = 0.72;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+const subEl = document.getElementById('sub');
+const overlay = document.getElementById('overlay');
+const playBtn = document.getElementById('playBtn');
+const muteBtn = document.getElementById('muteBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scrub = document.getElementById('scrub');
+const fillEl = document.getElementById('fill');
+const thumbEl = document.getElementById('thumb');
+const tcEl = document.getElementById('tc');
+const phaseLabel = document.getElementById('phaseLabel');
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const lerpRGB = (c1, c2, t) => `rgb(${Math.round(lerp(c1[0], c2[0], t))},${Math.round(lerp(c1[1], c2[1], t))},${Math.round(lerp(c1[2], c2[2], t))})`;
+
+// === 12FPS HAND-CRAFTED PARCHMENT & FILM GRAIN TEXTURE ===
+const grainCan = document.createElement('canvas');
+grainCan.width = 160; grainCan.height = 160;
+const gctx = grainCan.getContext('2d');
+const gimg = gctx.createImageData(160, 160);
+for (let i = 0; i < gimg.data.length; i += 4) {
+  const v = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
+  gimg.data[i] = v > 0.5 ? 245 : 18;
+  gimg.data[i + 1] = v > 0.5 ? 232 : 15;
+  gimg.data[i + 2] = v > 0.5 ? 210 : 28;
+  gimg.data[i + 3] = Math.floor(v * 15);
+}
+gctx.putImageData(gimg, 0, 0);
+const grainPattern = ctx.createPattern(grainCan, 'repeat');
+
+// === ZERO-VOICEOVER CINEMA AUDIO ENGINE (Unified D-Minor Motif + Wolf Growl/Howl + Gasp + Crowd Applause -> Vacuum Drop!) ===
+let actx = null, master = null, reverb = null, noiseBuf = null;
+let ambGain = null, ambFilt = null, rainGain = null, crowdGain = null, crowdFilt = null, padGain = null, padOscs = [];
+let muted = false, playing = false, curTime = 0, lastPerf = 0, lastBeat = -1;
+const fired = new Set();
+
+function makeReverb(ac) {
+  const len = ac.sampleRate * 2.5, buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.7);
+  }
+  const c = ac.createConvolver(); c.buffer = buf; return c;
+}
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value = muted ? 0 : 0.92; master.connect(actx.destination);
+  reverb = makeReverb(actx);
+  const revG = actx.createGain(); revG.gain.value = 0.42; reverb.connect(revG); revG.connect(master);
+
+  noiseBuf = actx.createBuffer(1, actx.sampleRate * 3.0, actx.sampleRate);
+  const nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+  // Bed 1: Continuous Wasteland Wind / Stage Air
+  const wSrc = actx.createBufferSource(); wSrc.buffer = noiseBuf; wSrc.loop = true;
+  ambFilt = actx.createBiquadFilter(); ambFilt.type = 'bandpass'; ambFilt.frequency.value = 340; ambFilt.Q.value = 1.6;
+  ambGain = actx.createGain(); ambGain.gain.value = 0.0001;
+  wSrc.connect(ambFilt); ambFilt.connect(ambGain); ambGain.connect(master); ambGain.connect(reverb); wSrc.start();
+
+  // Bed 2: Storm Rain
+  const rSrc = actx.createBufferSource(); rSrc.buffer = noiseBuf; rSrc.loop = true;
+  const rFilt = actx.createBiquadFilter(); rFilt.type = 'bandpass'; rFilt.frequency.value = 1900; rFilt.Q.value = 0.7;
+  rainGain = actx.createGain(); rainGain.gain.value = 0.0001;
+  rSrc.connect(rFilt); rFilt.connect(rainGain); rainGain.connect(master); rSrc.start();
+
+  // Bed 3: Royal Theater Swelling Applause & Cheers (non-verbal crowd texture!)
+  const cSrc = actx.createBufferSource(); cSrc.buffer = noiseBuf; cSrc.loop = true;
+  crowdFilt = actx.createBiquadFilter(); crowdFilt.type = 'bandpass'; crowdFilt.frequency.value = 1250; crowdFilt.Q.value = 0.9;
+  crowdGain = actx.createGain(); crowdGain.gain.value = 0.0001;
+  cSrc.connect(crowdFilt); crowdFilt.connect(crowdGain); crowdGain.connect(master); crowdGain.connect(reverb); cSrc.start();
+
+  // Bed 4: Warm Cello / Strings Drone (D-A-D)
+  padGain = actx.createGain(); padGain.gain.value = 0.0001;
+  const pf = actx.createBiquadFilter(); pf.type = 'lowpass'; pf.frequency.value = 540;
+  padGain.connect(pf); pf.connect(master); pf.connect(reverb);
+  [73.42, 110.0, 146.83].forEach((f, idx) => {
+    const o = actx.createOscillator(); o.type = idx === 0 ? 'triangle' : 'sine'; o.frequency.value = f;
+    const og = actx.createGain(); og.gain.value = idx === 0 ? 0.5 : 0.25;
+    o.connect(og); og.connect(padGain); o.start(); padOscs.push(o);
+  });
+}
+
+function motifNote(freq, dur, vol, pan = 0, bright = 1.0, delay = 0, type = 'triangle') {
+  if (!actx) return;
+  const now = actx.currentTime + delay;
+  const o1 = actx.createOscillator(), o2 = actx.createOscillator();
+  o1.type = type; o2.type = 'sine';
+  o1.frequency.setValueAtTime(freq, now); o2.frequency.setValueAtTime(freq * 2, now);
+  const f = actx.createBiquadFilter(); f.type = 'lowpass';
+  f.frequency.setValueAtTime(freq * 3.8 * bright, now);
+  f.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.1), now + dur);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.018);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  const p = actx.createStereoPanner(); p.pan.value = pan;
+  const g2 = actx.createGain(); g2.gain.value = 0.16;
+  o1.connect(f); o2.connect(g2); g2.connect(f);
+  f.connect(g); g.connect(p); p.connect(master); p.connect(reverb);
+  o1.start(now); o2.start(now); o1.stop(now + dur + 0.08); o2.stop(now + dur + 0.08);
+}
+
+function softDrum(vol, pitch = 92, delay = 0) {
+  if (!actx) return;
+  const now = actx.currentTime + delay;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(pitch, now); o.frequency.exponentialRampToValueAtTime(34, now + 0.22);
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+  o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.32);
+}
+
+function foley(dur, freq, q, vol, type = 'bandpass', pan = 0, delay = 0, wet = 0.22) {
+  if (!actx) return;
+  const now = actx.currentTime + delay;
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, now); f.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.014);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  const p = actx.createStereoPanner(); p.pan.value = pan;
+  const wg = actx.createGain(); wg.gain.value = wet;
+  s.connect(f); f.connect(g); g.connect(p); p.connect(master); p.connect(wg); wg.connect(reverb);
+  s.start(now); s.stop(now + dur + 0.06);
+}
+
+// === NON-VERBAL VOCALIZATIONS (Authorized by Director: Occasional Gasp, Wolf Growl & Spectral Howl!) ===
+function playGasp(delay = 0) {
+  if (!actx) return;
+  const now = actx.currentTime + delay;
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = 'bandpass';
+  f.frequency.setValueAtTime(920, now); f.frequency.exponentialRampToValueAtTime(1850, now + 0.22); f.Q.value = 4.2;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.28, now + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+  s.connect(f); f.connect(g); g.connect(master); g.connect(reverb);
+  s.start(now); s.stop(now + 0.34);
+}
+
+function playWolfGrowl(dur = 1.6, intensity = 0.42, pan = 0.32, howlTail = false) {
+  if (!actx) return;
+  const now = actx.currentTime;
+  const o = actx.createOscillator(), lfo = actx.createOscillator(), lfoG = actx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(howlTail ? 115 : 88, now);
+  if (howlTail) {
+    o.frequency.exponentialRampToValueAtTime(220, now + dur * 0.45);
+    o.frequency.exponentialRampToValueAtTime(132, now + dur);
+  } else {
+    o.frequency.linearRampToValueAtTime(72, now + dur * 0.4);
+    o.frequency.linearRampToValueAtTime(58, now + dur);
+  }
+  lfo.frequency.value = howlTail ? 6.5 : 23;
+  lfoG.gain.value = howlTail ? 8 : 16;
+  lfo.connect(lfoG); lfoG.connect(o.frequency);
+
+  const f1 = actx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.setValueAtTime(howlTail ? 420 : 290, now); f1.Q.value = 2.4;
+  const f2 = actx.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 780;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(intensity, now + 0.22);
+  g.gain.setValueAtTime(intensity * 0.85, now + dur * 0.65);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  const p = actx.createStereoPanner(); p.pan.value = pan;
+  o.connect(f1); f1.connect(f2); f2.connect(g); g.connect(p); p.connect(master); p.connect(reverb);
+  // Add breathy throat rasp noise
+  foley(dur * 0.85, howlTail ? 520 : 340, 2.2, intensity * 0.45, 'bandpass', pan, 0.08, 0.55);
+  o.start(now); lfo.start(now); o.stop(now + dur + 0.06); lfo.stop(now + dur + 0.06);
+}
+
+function updateAudio(t) {
+  if (!actx || !playing) return;
+  const now = actx.currentTime;
+  const inVacuum = t >= 57.0 && t < 63.0;
+
+  // Continuous Ambient Crossfades (Instant Vacuum Cut at 57.0s!)
+  if (inVacuum) {
+    ambGain.gain.setTargetAtTime(0.003, now, 0.02);
+    rainGain.gain.setTargetAtTime(0.0001, now, 0.02);
+    crowdGain.gain.setTargetAtTime(0.0001, now, 0.015);
+    padGain.gain.setTargetAtTime(0.0001, now, 0.015);
+  } else {
+    let wVol = 0.032, wFreq = 320;
+    if (t < 29.0) { wVol = 0.042; wFreq = 360; }
+    else if (t < 41.0) { wVol = 0.065; wFreq = 620; }
+    else if (t < 57.0) { wVol = 0.012; wFreq = 440; }
+    else if (t < 72.5) { wVol = 0.025; wFreq = 260; }
+    else { wVol = 0.028; wFreq = 480; }
+    ambGain.gain.setTargetAtTime(wVol, now, 0.25);
+    ambFilt.frequency.setTargetAtTime(wFreq, now, 0.3);
+
+    const rainTarget = (t >= 29.2 && t < 43.0) ? smoothstep(29.2, 31.0, t) * (1 - smoothstep(39.5, 43.0, t)) * 0.14 : 0.0001;
+    rainGain.gain.setTargetAtTime(Math.max(0.0001, rainTarget), now, 0.2);
+
+    const crowdTarget = (t >= 46.5 && t < 56.95) ? smoothstep(46.5, 51.5, t) * 0.16 : 0.0001;
+    crowdGain.gain.setTargetAtTime(Math.max(0.0001, crowdTarget), now, 0.18);
+    crowdFilt.frequency.setTargetAtTime(1150 + Math.sin(t * 2.5) * 260, now, 0.2);
+
+    const padTarget = t >= 72.5 ? 0.13 : t >= 63.0 ? 0.11 : t >= 44.0 ? 0.09 : 0.07;
+    padGain.gain.setTargetAtTime(padTarget, now, 0.25);
+  }
+
+  // Unified D-minor Kindred Leitmotif Pulse (morphing across acts!)
+  const b = Math.floor(t / BEAT);
+  if (b !== lastBeat) {
+    lastBeat = b;
+    const motif = [293.66, 349.23, 440.0, 329.63, 293.66, 261.63, 220.0, 293.66];
+    const mNote = motif[b % motif.length];
+
+    if (t < 6.5) {
+      // Morph: ethereal silver chimes
+      if (b % 2 === 0) motifNote(mNote * 2, 1.8, 0.10, (b % 4 - 1.5) * 0.2, 1.4);
+    } else if (t < 29.0) {
+      // Act 3 Wasteland Tension: bowed low pulse + eerie plucked motif
+      softDrum(0.16, 72);
+      if (b % 2 === 0) motifNote(mNote, 0.9, 0.12, -0.25, 0.85);
+      if (b % 4 === 2) motifNote(mNote * 1.5, 0.55, 0.07, 0.35, 1.15);
+    } else if (t < 40.5) {
+      // Storm Sprint: driving rhythm drums + urgent 8th-note strings!
+      softDrum(0.32, 98);
+      softDrum(0.18, 128, BEAT * 0.5);
+      foley(0.06, 2200, 1.2, 0.10, 'highpass', 0, BEAT * 0.25, 0.05);
+      motifNote(mNote, 0.45, 0.14, -0.2, 1.15, 0, 'sawtooth');
+      motifNote(motif[(b + 2) % motif.length], 0.42, 0.11, 0.2, 1.05, BEAT * 0.5, 'triangle');
+    } else if (t < 56.9) {
+      // Act 4 Royal Opera Waltz (3/4 feel on warm strings + piano!)
+      const wStep = b % 3;
+      if (wStep === 0) { softDrum(0.20, 82); motifNote(146.83, 1.2, 0.13, 0, 0.75); }
+      else { motifNote(wStep === 1 ? 349.23 : 440.0, 0.55, 0.10, (wStep === 1 ? -0.3 : 0.3), 1.0); }
+      motifNote(mNote * 2, 0.9, 0.11, Math.sin(b) * 0.25, 1.1);
+      // Random warm claps inside crowd swell
+      if (t > 47.0) { foley(0.05, 1600 + (b % 4) * 280, 1.5, 0.11, 'bandpass', (b % 2 ? -0.5 : 0.5), 0.12, 0.35); }
+    } else if (t < 63.0) {
+      // 6s Vacuum Silence: ONLY two hollow trembling heartbeats!
+      if (b % 4 === 1) { softDrum(0.24, 58); softDrum(0.14, 52, 0.22); }
+    } else if (t < 72.5) {
+      // 180° Mask Reveal: Deep chilling cello + glassy high Kindred bells
+      softDrum(0.26, 62);
+      motifNote(mNote * 0.5, 1.5, 0.18, 0, 0.7, 0, 'sawtooth');
+      if (b % 2 === 0) motifNote(mNote * 2, 1.6, 0.12, (b % 4 - 1.5) * 0.25, 1.6);
+    } else {
+      // Dawn Epilogue: Warm D-major resolution (D-F#-A-D!)
+      const dawnNotes = [293.66, 369.99, 440.0, 587.33];
+      motifNote(dawnNotes[b % 4], 2.2, 0.13, (b % 2 ? -0.25 : 0.25), 0.95);
+    }
+  }
+
+  // Frame-Locked Foley & Non-Verbal Vocal Cues!
+  const fire = (id, cond, fn) => { if (cond && !fired.has(id)) { fired.add(id); fn(); } };
+  fire('lanternCreak', t >= 3.8, () => { foley(0.35, 1450, 6.0, 0.16, 'bandpass', 0, 0, 0.35); });
+  fire('gasp', t >= 11.4, () => { playGasp(); });
+  fire('wolfGrowl1', t >= 17.4, () => { playWolfGrowl(1.65, 0.44, 0.32, false); });
+  fire('jaw1', t >= 26.2, () => { foley(0.06, 2100, 3.0, 0.36, 'bandpass', 0.35); softDrum(0.18, 120); });
+  fire('jaw2', t >= 27.1, () => { foley(0.06, 2350, 3.2, 0.40, 'bandpass', 0.35); softDrum(0.22, 130); });
+  fire('jaw3', t >= 28.0, () => { foley(0.08, 1950, 2.8, 0.44, 'bandpass', 0.35); playWolfGrowl(1.1, 0.38, 0.35, false); });
+  fire('thunder', t >= 29.2, () => {
+    foley(1.8, 180, 0.7, 0.62, 'lowpass', 0, 0, 0.55);
+    foley(0.35, 2400, 1.0, 0.32, 'highpass', 0, 0, 0.4);
+    softDrum(0.55, 64);
+  });
+  fire('curtainGliss', t >= 41.2, () => {
+    [293.66, 349.23, 440.0, 523.25, 587.33, 698.46, 880.0].forEach((f, i) => motifNote(f, 1.8, 0.11, (i - 3) * 0.2, 1.5, i * 0.12));
+  });
+  fire('vacuumDrop', t >= 57.0, () => {
+    softDrum(0.52, 54);
+    motifNote(1760, 2.8, 0.045, 0, 1.2); // ghostly ear-ringing shimmer!
+  });
+  // Wave-by-wave mask reveal chimes (Rows 1 -> 5!)
+  [63.5, 64.6, 65.7, 66.8, 67.9].forEach((rt, idx) => {
+    fire('row' + idx, t >= rt, () => {
+      softDrum(0.28 + idx * 0.04, 68 - idx * 4);
+      motifNote([293.66, 349.23, 440.0, 587.33, 659.25][idx], 2.0, 0.16, (idx - 2) * 0.22, 1.45);
+      foley(0.22, 1600 + idx * 320, 2.4, 0.14, 'bandpass', 0, 0, 0.48);
+    });
+  });
+  fire('wolfHowl', t >= 68.8, () => { playWolfGrowl(2.4, 0.36, 0.25, true); });
+  fire('dawnChord', t >= 73.0, () => {
+    [146.83, 220.0, 293.66, 369.99, 440.0, 587.33].forEach((f, i) => motifNote(f, 5.2, 0.12, (i - 2.5) * 0.2, 1.1, i * 0.08));
+  });
+}
+
+// === SEEDED PROPS & WORLD DATA ===
+const STARS = Array.from({ length: 70 }, (_, i) => ({
+  x: Math.abs((Math.sin(i * 91.7) * 43758.5) % 1) * W,
+  y: Math.abs((Math.sin(i * 37.3) * 19453.2) % 1) * 340,
+  r: 0.7 + (i % 4) * 0.55, ph: i * 1.7
+}));
+const RAINDROPS = Array.from({ length: 95 }, (_, i) => ({
+  x0: (i * 47.3) % (W + 240) - 120, y0: (i * 73.1) % H,
+  len: 26 + (i % 4) * 14, spd: 680 + (i % 5) * 120, colIdx: i % 3
+}));
+const PETALS = Array.from({ length: 34 }, (_, i) => ({
+  x: (i * 89) % W, y: (i * 53) % H, ph: i * 1.3, s: 0.6 + (i % 4) * 0.32
+}));
+
+// === REUSED APPROVED STUDIO RIGS: SCULPTED LAMB & COILED FLAME-MANE WOLF ===
+function drawLambSolo(x, y, sc, t, bowPull = 0, facing = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc * facing, sc);
+  const fl = Math.sin(t * 2.6) * 8;
+  ctx.translate(0, fl);
+  const lg = ctx.createRadialGradient(0, 0, 14, 0, 0, 170);
+  lg.addColorStop(0, 'rgba(143, 228, 218, 0.44)'); lg.addColorStop(1, 'rgba(143,228,218,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, 170, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save(); ctx.translate(0, -34); ctx.rotate(-t * 0.35);
+  ctx.strokeStyle = 'rgba(165, 248, 238, 0.42)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+  ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+
+  ctx.fillStyle = 'rgba(242, 238, 228, 0.88)';
+  for (let r = 0; r < 3; r++) {
+    const rw = Math.sin(t * 3.8 + r * 1.1) * 12;
+    ctx.beginPath(); ctx.moveTo(-14 + r * 12, 54);
+    ctx.quadraticCurveTo(-22 + r * 12 + rw, 92, -10 + r * 14 + rw * 1.3, 128 + (r === 1 ? 12 : 0));
+    ctx.quadraticCurveTo(-2 + r * 12, 88, -2 + r * 12, 54); ctx.closePath(); ctx.fill();
+  }
+  const bodyG = ctx.createLinearGradient(-34, -14, 34, 78);
+  bodyG.addColorStop(0, '#fffbf4'); bodyG.addColorStop(0.65, '#e8f3f1'); bodyG.addColorStop(1, '#bddad6');
+  ctx.fillStyle = bodyG;
+  ctx.beginPath(); ctx.moveTo(0, -14); ctx.bezierCurveTo(32, -8, 34, 18, 18, 34);
+  ctx.bezierCurveTo(28, 52, 26, 76, 12, 84); ctx.quadraticCurveTo(0, 90, -12, 84);
+  ctx.bezierCurveTo(-26, 76, -28, 52, -18, 34); ctx.bezierCurveTo(-34, 18, -32, -8, 0, -14); ctx.closePath(); ctx.fill();
+
+  ctx.save(); ctx.translate(0, -34); ctx.rotate(Math.sin(t * 3.0) * 0.04);
+  const drawEar = (dir) => {
+    ctx.save(); ctx.scale(dir, 1);
+    ctx.fillStyle = '#fff9f0';
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.quadraticCurveTo(46, -16, 62, 8); ctx.quadraticCurveTo(42, 16, 20, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(130, 218, 208, 0.42)';
+    ctx.beginPath(); ctx.moveTo(24, -2); ctx.quadraticCurveTo(44, -8, 54, 6); ctx.quadraticCurveTo(40, 10, 24, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  };
+  drawEar(-1); drawEar(1);
+  ctx.fillStyle = '#fffaf2';
+  [[-16, -14, 14], [0, -20, 17], [16, -14, 14], [-22, 0, 13], [22, 0, 13], [0, 2, 24]].forEach(([wx, wy, wr]) => {
+    ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = '#151422';
+  ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(14, -18); ctx.lineTo(24, -10);
+  ctx.quadraticCurveTo(22, 12, 0, 28); ctx.quadraticCurveTo(-22, 12, -24, -10); ctx.lineTo(-14, -18); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(155, 245, 234, 0.58)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, -10, 5.5, 0, Math.PI * 1.55); ctx.stroke();
+  ctx.fillStyle = '#9ef7ec'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(-16, -1); ctx.quadraticCurveTo(-9, -6, -4, 1); ctx.quadraticCurveTo(-10, 4, -16, -1); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(16, -1); ctx.quadraticCurveTo(9, -6, 4, 1); ctx.quadraticCurveTo(10, 4, 16, -1); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+
+  // Double-Recurve Luminous Spirit Bow
+  ctx.save(); ctx.translate(42, 6); ctx.rotate(-bowPull * 0.14);
+  ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.shadowColor = '#7de6da'; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.moveTo(-6, -80); ctx.bezierCurveTo(32, -60, 34, -22, 18, 0);
+  ctx.bezierCurveTo(34, 22, 32, 60, -6, 80); ctx.stroke();
+  ctx.strokeStyle = 'rgba(245,255,253,0.85)'; ctx.lineWidth = 1.6;
+  const pullX = -14 - bowPull * 18;
+  ctx.beginPath(); ctx.moveTo(-6, -78); ctx.lineTo(pullX, 0); ctx.lineTo(-6, 78); ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(pullX, 0); ctx.lineTo(44, 0); ctx.stroke();
+  ctx.fillStyle = '#9ef7ec'; ctx.beginPath(); ctx.moveTo(54, 0); ctx.lineTo(39, -6); ctx.lineTo(42, 0); ctx.lineTo(39, 6); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+  ctx.restore();
+}
+
+function drawWolfSolo(x, y, sc, t, jawOpen = 0.25, headTilt = 0, facing = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc * facing, sc);
+  const fl = Math.cos(t * 3.1) * 10;
+  ctx.translate(0, fl); ctx.rotate(headTilt);
+
+  const wg = ctx.createRadialGradient(10, -8, 20, 10, -8, 195);
+  wg.addColorStop(0, 'rgba(245, 165, 65, 0.38)'); wg.addColorStop(0.55, 'rgba(72, 44, 128, 0.24)'); wg.addColorStop(1, 'rgba(20,16,38,0)');
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(10, -8, 195, 0, Math.PI * 2); ctx.fill();
+
+  const wWave = Math.sin(t * 5.2) * 14;
+  const bodyWG = ctx.createLinearGradient(-20, -40, 210, 50);
+  bodyWG.addColorStop(0, '#0d0c1a'); bodyWG.addColorStop(0.55, '#1c1836'); bodyWG.addColorStop(1, 'rgba(28, 22, 56, 0.08)');
+  ctx.fillStyle = bodyWG;
+  ctx.beginPath(); ctx.moveTo(-8, -32);
+  ctx.bezierCurveTo(45, -72, 108, -56 + wWave * 0.5, 148, -14 + wWave);
+  ctx.bezierCurveTo(186, 26 + wWave, 222, -4 - wWave, 245, -52 - wWave * 1.1);
+  ctx.bezierCurveTo(222, 34 - wWave * 0.5, 174, 72 + wWave * 0.7, 118, 42 + wWave * 0.4);
+  ctx.bezierCurveTo(72, 18, 36, 42, -4, 18); ctx.closePath(); ctx.fill();
+
+  [[12, -38, 42, -92, 66, -78, 48, -30], [36, -42, 80, -96, 104, -74, 74, -26],
+   [66, -34, 118, -78, 138, -52, 98, -12], [18, 18, 56, 62, 82, 48, 52, 10], [62, 24, 112, 72, 142, 56, 100, 18]].forEach(([x0, y0, x1, y1, x2, y2, x3, y3], idx) => {
+    const f = Math.sin(t * 6.5 + idx * 1.3) * 9;
+    ctx.fillStyle = idx % 2 === 0 ? '#100e20' : '#211a3f';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1 + f * 0.5, y1 + f, x2 + f, y2 + f * 0.8);
+    ctx.quadraticCurveTo(x3 + 8, (y2 + y3) * 0.5, x3, y3); ctx.closePath(); ctx.fill();
+    if (idx < 3) {
+      ctx.strokeStyle = 'rgba(248, 178, 76, 0.5)'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1 + f * 0.5, y1 + f, x2 + f, y2 + f * 0.8); ctx.stroke();
+    }
+  });
+
+  ctx.fillStyle = '#0e0c1b';
+  ctx.beginPath(); ctx.moveTo(-16, -34); ctx.quadraticCurveTo(-8, -86, 16, -104); ctx.quadraticCurveTo(18, -64, 16, -32); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -34); ctx.quadraticCurveTo(30, -84, 54, -92); ctx.quadraticCurveTo(46, -56, 34, -22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#110f1f'; ctx.beginPath(); ctx.ellipse(4, -14, 48, 38, -0.08, 0, Math.PI * 2); ctx.fill();
+
+  const jawAng = -0.12 - jawOpen * 0.58;
+  const throatG = ctx.createRadialGradient(-24, 6, 2, -24, 6, 30);
+  throatG.addColorStop(0, `rgba(255, 178, 66, ${0.4 + jawOpen * 0.5})`); throatG.addColorStop(1, 'rgba(255, 120, 40, 0)');
+  ctx.fillStyle = throatG; ctx.beginPath(); ctx.arc(-24, 6, 30, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save(); ctx.translate(6, 4); ctx.rotate(jawAng);
+  ctx.fillStyle = '#100e1d';
+  ctx.beginPath(); ctx.moveTo(4, -2); ctx.lineTo(-56, 14); ctx.quadraticCurveTo(-44, 34, 16, 22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff8ea';
+  ctx.beginPath(); ctx.moveTo(-48, 12); ctx.lineTo(-42, -7); ctx.lineTo(-35, 10); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-29, 9); ctx.lineTo(-24, -5); ctx.lineTo(-17, 7); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  const mg = ctx.createLinearGradient(-56, -46, 26, 8);
+  mg.addColorStop(0, '#fffaf0'); mg.addColorStop(0.65, '#ede2cc'); mg.addColorStop(1, '#c8bca6');
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.moveTo(-58, -10); ctx.quadraticCurveTo(-56, -24, -36, -34);
+  ctx.bezierCurveTo(-24, -56, 10, -58, 28, -32); ctx.quadraticCurveTo(32, -8, 14, 4);
+  ctx.lineTo(-22, 4); ctx.lineTo(-34, -2); ctx.lineTo(-48, 4); ctx.quadraticCurveTo(-58, 0, -58, -10); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff9ee';
+  ctx.beginPath(); ctx.moveTo(-52, 1); ctx.lineTo(-47, 14); ctx.lineTo(-41, 1); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-34, 1); ctx.lineTo(-30, 11); ctx.lineTo(-25, 1); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#241d29'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(6, -30, 7.5, 0.2, Math.PI * 1.65); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-34, -22); ctx.quadraticCurveTo(-18, -36, -2, -26); ctx.stroke();
+  ctx.fillStyle = '#15111e';
+  ctx.beginPath(); ctx.moveTo(-34, -22); ctx.quadraticCurveTo(-17, -33, -4, -18); ctx.quadraticCurveTo(-19, -11, -34, -22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffb53d'; ctx.shadowColor = '#ff8c1a'; ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.moveTo(-30, -21); ctx.quadraticCurveTo(-17, -29, -8, -19); ctx.quadraticCurveTo(-18, -15, -30, -21); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff9e6'; ctx.beginPath(); ctx.arc(-18, -21, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+}
+
+// === NEW STUDIO RIG 1: OVERTURNED THEATRICAL TROUPE WAGON + SWINGING OIL LANTERN ===
+function drawTroupeWagon(x, groundY, t, lanternLit = 1) {
+  ctx.save(); ctx.translate(x, groundY);
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(5,5,12,0.62)';
+  ctx.beginPath(); ctx.ellipse(10, 6, 175, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Tilted overturned wagon chassis & arched patched theatrical canvas
+  ctx.save(); ctx.translate(0, -14); ctx.rotate(-0.14);
+  // Arched dark-crimson troupe canvas roof with stitched gold trim
+  const cg = ctx.createLinearGradient(-130, -170, 120, -40);
+  cg.addColorStop(0, '#5a1e28'); cg.addColorStop(0.55, '#3b1520'); cg.addColorStop(1, '#200c14');
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.moveTo(-128, -56);
+  ctx.bezierCurveTo(-132, -162, 124, -162, 128, -56); ctx.closePath(); ctx.fill();
+  // Ribbed canvas hoops & gold theater star emblem
+  ctx.strokeStyle = 'rgba(235, 186, 98, 0.35)'; ctx.lineWidth = 2.2;
+  [-68, 0, 68].forEach(rx => {
+    ctx.beginPath(); ctx.moveTo(rx, -56); ctx.quadraticCurveTo(rx * 0.7, -148, rx * 0.3, -152); ctx.stroke();
+  });
+  // Ornate wooden carriage box
+  ctx.fillStyle = '#2d1c19'; ctx.strokeStyle = '#180f0d'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-138, -62, 276, 66, 6); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(225, 168, 82, 0.38)'; ctx.lineWidth = 2;
+  ctx.strokeRect(-124, -50, 248, 42);
+  // Tattered theater pennant fluttering from roof post
+  const fWave = Math.sin(t * 4.5) * 14;
+  ctx.fillStyle = '#8e242c';
+  ctx.beginPath(); ctx.moveTo(-118, -124); ctx.quadraticCurveTo(-165, -135 + fWave, -205, -112 + fWave * 1.4);
+  ctx.lineTo(-185, -104 + fWave); ctx.lineTo(-200, -92 + fWave * 1.3); ctx.quadraticCurveTo(-155, -110, -118, -102); ctx.closePath(); ctx.fill();
+
+  // Broken Wooden Spoked Wheel resting in foreground
+  const drawWheel = (wx, wy, r, rot) => {
+    ctx.save(); ctx.translate(wx, wy); ctx.rotate(rot);
+    ctx.strokeStyle = '#3d251d'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3.5;
+    for (let s = 0; s < 8; s++) {
+      const a = (s / 8) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.stroke();
+    }
+    ctx.fillStyle = '#1e1210'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  drawWheel(-78, 8, 42, 0.3);
+  drawWheel(96, 18, 36, -0.5);
+  ctx.restore();
+
+  // Wooden theater prop crate in front (Magga stands on this to perform her bluff!)
+  ctx.fillStyle = '#38231c'; ctx.strokeStyle = '#1a100d'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(118, -52, 74, 52, 4); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(118, -52); ctx.lineTo(192, 0); ctx.moveTo(192, -52); ctx.lineTo(118, 0); ctx.stroke();
+
+  // Hanging Wrought-Iron Hook & Swinging Amber Oil Lantern (Morph target from Kindred's Ring!)
+  ctx.save(); ctx.translate(128, -148);
+  ctx.strokeStyle = '#1b141a'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(-26, 22); ctx.quadraticCurveTo(-4, -10, 14, 0); ctx.stroke();
+  ctx.translate(14, 0); ctx.rotate(Math.sin(t * 2.3) * 0.16);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+  if (lanternLit > 0.05) {
+    const flk = 0.88 + Math.sin(t * 14) * 0.12;
+    const lg = ctx.createRadialGradient(0, 32, 4, 0, 32, 130 * lanternLit);
+    lg.addColorStop(0, `rgba(255, 222, 128, ${0.85 * flk * lanternLit})`);
+    lg.addColorStop(0.35, `rgba(245, 152, 58, ${0.32 * flk * lanternLit})`);
+    lg.addColorStop(1, 'rgba(245, 130, 40, 0)');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 32, 130 * lanternLit, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#22181c'; ctx.fillRect(-10, 16, 20, 5); ctx.fillRect(-10, 42, 20, 5);
+  ctx.fillStyle = lanternLit > 0.05 ? '#ffe7a0' : '#3a343c';
+  ctx.beginPath(); ctx.roundRect(-8, 21, 16, 21, 4); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+// === NEW STUDIO RIG 2: ACTRESS MAGGA (Young Wasteland Actress & Silver-Haired Royal Opera Star!) ===
+function drawMaggaStudio(x, groundY, opts) {
+  const { elderly = false, crouch = 0, runPhase = 0, runAmp = 0, actSpread = 0, bow = 0, clutchChest = 0, shock = 0, holdMasks = 0, facing = 1, t = 0 } = opts;
+  ctx.save(); ctx.translate(x, groundY); ctx.scale(facing, 1);
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(6,5,12,0.52)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+  const bob = Math.abs(Math.sin(runPhase)) * 9 * runAmp;
+  const stride = Math.sin(runPhase) * 0.62 * runAmp;
+  const crouchY = crouch * 46;
+  const shiver = crouch > 0.3 && actSpread < 0.2 ? Math.sin(t * 36) * 1.8 : 0;
+
+  // Articulated legs & boots (hidden under grand royal gown when elderly)
+  if (!elderly) {
+    const drawLeg = (ang, back) => {
+      ctx.save(); ctx.translate(shiver, -68 + crouchY - bob); ctx.rotate(ang);
+      ctx.fillStyle = back ? '#181422' : '#262034';
+      ctx.beginPath(); ctx.roundRect(-5, 0, 10, 38, 4); ctx.fill();
+      ctx.translate(0, 36); ctx.rotate(Math.max(0, -ang * 0.9) + crouch * 0.7);
+      ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 32, 3); ctx.fill();
+      ctx.fillStyle = '#38221e';
+      ctx.beginPath(); ctx.ellipse(4, 31, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    };
+    drawLeg(-stride, true); drawLeg(stride, false);
+  }
+
+  // Torso + Flowing Troupe Cloak / Regal Royal Velvet Gown!
+  ctx.save(); ctx.translate(shiver, -138 + crouchY - bob);
+  const torsoLean = runAmp * 0.24 - actSpread * 0.14 + bow * 0.38 + crouch * 0.18;
+  ctx.rotate(torsoLean);
+  const capeBillow = Math.sin(t * 4.5) * 10 + runAmp * 38 + actSpread * 16;
+
+  // Flowing Crimson-Gold Theatrical Cloak / Royal Gown
+  const gownG = ctx.createLinearGradient(-32, -8, 34, 136);
+  if (elderly) {
+    gownG.addColorStop(0, '#8f1f30'); gownG.addColorStop(0.55, '#591220'); gownG.addColorStop(1, '#2c0812');
+  } else {
+    gownG.addColorStop(0, '#9e3336'); gownG.addColorStop(0.6, '#631d25'); gownG.addColorStop(1, '#2f1018');
+  }
+  ctx.fillStyle = gownG;
+  ctx.beginPath();
+  if (elderly) {
+    // Sweeping royal velvet opera gown reaching floor
+    ctx.moveTo(-16, -4); ctx.quadraticCurveTo(-24, 52, -52, 138);
+    ctx.quadraticCurveTo(0, 146, 52, 138); ctx.quadraticCurveTo(24, 52, 16, -4); ctx.closePath();
+  } else {
+    // Tattered wind-whipped actress cape & tunic
+    ctx.moveTo(-18, -4); ctx.quadraticCurveTo(-36 - capeBillow * 0.7, 48, -48 - capeBillow, 108);
+    ctx.lineTo(-18 - capeBillow * 0.4, 96); ctx.lineTo(18, 102); ctx.quadraticCurveTo(20, 44, 15, -4); ctx.closePath();
+  }
+  ctx.fill();
+  // Gold theatrical embroidery hem & collar trim
+  ctx.strokeStyle = elderly ? '#f5c768' : 'rgba(240, 186, 98, 0.72)'; ctx.lineWidth = elderly ? 2.6 : 1.8;
+  ctx.beginPath(); ctx.moveTo(-14, 0); ctx.quadraticCurveTo(0, 14, 14, 0); ctx.stroke();
+  if (elderly) {
+    ctx.beginPath(); ctx.moveTo(-48, 134); ctx.quadraticCurveTo(0, 142, 48, 134); ctx.stroke();
+  }
+
+  // Slender neck (seamless behind collar!)
+  ctx.fillStyle = '#f2dccb'; ctx.beginPath(); ctx.roundRect(-4.5, -22, 9, 20, 3); ctx.fill();
+
+  // --- EXPRESSIVE HEAD (Young Chestnut Hair Ribbon vs Elderly Silver Opera Bun + Shock/Fear Acting!) ---
+  ctx.save(); ctx.translate(0, -34); ctx.rotate(-bow * 0.15 - actSpread * 0.14);
+  // Back hair & ribbon/bun
+  ctx.fillStyle = elderly ? '#d8dfe8' : '#2a181a';
+  if (elderly) {
+    ctx.beginPath(); ctx.arc(-14, -12, 14, 0, Math.PI * 2); ctx.fill(); // Regal silver hair bun
+    ctx.strokeStyle = '#f5c262'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-26, -24); ctx.lineTo(-4, -4); ctx.stroke(); // Gold hairpin!
+  } else {
+    const hw = Math.sin(t * 5.0) * 10 + runAmp * 20;
+    ctx.beginPath(); ctx.moveTo(-12, -16); ctx.quadraticCurveTo(-34 - hw, 4, -36 - hw * 1.2, 34);
+    ctx.quadraticCurveTo(-18 - hw * 0.4, 24, -8, 4); ctx.closePath(); ctx.fill();
+  }
+  // Sculpted warm face
+  ctx.fillStyle = elderly ? '#f4e2d4' : '#fbe3cf';
+  ctx.beginPath(); ctx.ellipse(2, 0, 15.5, 18.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Soft rosy cheek tint
+  ctx.fillStyle = elderly ? 'rgba(205, 110, 120, 0.22)' : 'rgba(235, 125, 115, 0.26)';
+  ctx.beginPath(); ctx.ellipse(9, 4, 4.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Hair crown & framing bangs
+  ctx.fillStyle = elderly ? '#e4eaf2' : '#2a181a';
+  ctx.beginPath(); ctx.moveTo(-16, 2); ctx.quadraticCurveTo(-16, -22, 4, -22);
+  ctx.quadraticCurveTo(20, -20, 18, -4); ctx.quadraticCurveTo(8, -12, -4, -6); ctx.quadraticCurveTo(-10, -2, -14, 8); ctx.closePath(); ctx.fill();
+  // Expressive eyebrows & wide storybook eyes!
+  ctx.strokeStyle = elderly ? '#8a94a4' : '#241416'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-2, -6 - shock * 2.5); ctx.lineTo(5, -7 - shock * 3.0);
+  ctx.moveTo(9, -7 - shock * 3.0); ctx.lineTo(15, -6 - shock * 2.5); ctx.stroke();
+  const eyeR = 2.4 + shock * 1.4;
+  ctx.fillStyle = '#1b1420';
+  ctx.beginPath(); ctx.arc(2.5, -1, eyeR, 0, Math.PI * 2); ctx.arc(12, -1, eyeR, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(3.3, -2, 0.9, 0, Math.PI * 2); ctx.arc(12.8, -2, 0.9, 0, Math.PI * 2); ctx.fill();
+  // Expressive mouth (calm smile -> wide theatrical speech -> horrified gasp!)
+  ctx.strokeStyle = '#6e3438'; ctx.lineWidth = 1.5;
+  if (shock > 0.45) {
+    ctx.fillStyle = '#38161c'; ctx.beginPath(); ctx.ellipse(8, 9, 3.2, 4.0 * shock, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (actSpread > 0.35) {
+    ctx.fillStyle = '#5a1e26'; ctx.beginPath(); ctx.ellipse(8, 8.5, 4.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(4, 8.5); ctx.quadraticCurveTo(8, 10.5 - crouch * 2.5, 11.5, 8.5); ctx.stroke();
+  }
+  ctx.restore();
+
+  // --- ARTICULATED ARMS + HELD PAINTED LAMB & WOLF WOODEN MASKS ---
+  const drawArm = (isFront) => {
+    ctx.save(); ctx.translate(isFront ? 6 : -6, 6);
+    let ang = isFront ? (-stride * 0.7 + 0.15) : (stride * 0.7 - 0.15);
+    if (actSpread > 0) ang = lerp(ang, isFront ? -2.25 : 2.1, actSpread);
+    if (bow > 0) ang = lerp(ang, isFront ? -1.45 : 1.35, bow);
+    if (clutchChest > 0) ang = lerp(ang, isFront ? 0.55 : -0.55, clutchChest);
+    ctx.rotate(ang);
+    ctx.fillStyle = elderly ? '#741928' : '#7c262c';
+    ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 36, 4); ctx.fill();
+    ctx.fillStyle = '#f8e0cc'; ctx.beginPath(); ctx.arc(0, 39, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    // Miniature painted theatrical Lamb & Wolf Masks held in hands!
+    if (holdMasks > 0.1) {
+      const mSc = holdMasks * (elderly ? 1.25 : 1.05);
+      ctx.save(); ctx.translate(0, 42); ctx.scale(mSc, mSc);
+      if (isFront) {
+        // Painted Ivory Lamb Mask
+        ctx.fillStyle = '#fbf2e0'; ctx.strokeStyle = '#241a20'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1b1624'; ctx.beginPath(); ctx.arc(-3.5, -2, 1.8, 0, Math.PI * 2); ctx.arc(3.5, -2, 1.8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Painted Dark Wolf Mask
+        ctx.fillStyle = '#1a1828'; ctx.strokeStyle = '#8fdcd3'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(0, -13); ctx.lineTo(10, -6); ctx.lineTo(7, 10); ctx.lineTo(0, 14); ctx.lineTo(-7, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8fdcd3'; ctx.beginPath(); ctx.arc(-3.5, -1, 1.6, 0, Math.PI * 2); ctx.arc(3.5, -1, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+  drawArm(false); drawArm(true);
+  ctx.restore();
+  ctx.restore();
+}
+
+// === NEW STUDIO SCENE 3: GRAND ROYAL OPERA STAGE (Gold Proscenium, Velvet Curtains, Footlights, Cheering Silhouettes!) ===
+function drawRoyalStage(t, curtainOpen, vacuumP) {
+  // Warm gilded palace theater interior -> icy desolate void during vacuum silence!
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, lerpRGB([46, 14, 22], [6, 10, 18], vacuumP));
+  bg.addColorStop(0.55, lerpRGB([96, 30, 34], [12, 18, 28], vacuumP));
+  bg.addColorStop(1, lerpRGB([34, 14, 18], [6, 8, 14], vacuumP));
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Painted royal backdrop arches & gilded chandelier shimmer (dims in vacuum)
+  if (vacuumP < 0.95) {
+    ctx.save(); ctx.globalAlpha = (1 - vacuumP) * 0.42;
+    ctx.strokeStyle = '#f2c166'; ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      const ax = 240 + i * 200;
+      ctx.beginPath(); ctx.arc(ax, 340, 82, Math.PI, 0); ctx.lineTo(ax + 82, 540); ctx.moveTo(ax - 82, 340); ctx.lineTo(ax - 82, 540); ctx.stroke();
+    }
+    // Warm golden chandelier glow high center
+    const cg = ctx.createRadialGradient(W * 0.5, 110, 12, W * 0.5, 110, 260);
+    cg.addColorStop(0, 'rgba(255, 226, 142, 0.72)'); cg.addColorStop(1, 'rgba(255, 180, 75, 0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(W * 0.5, 110, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Polished Wooden Stage Floor with warm golden/cold cyan spotlight pool
+  const stgY = 545;
+  const fg = ctx.createLinearGradient(0, stgY, 0, H);
+  fg.addColorStop(0, lerpRGB([74, 34, 24], [18, 28, 38], vacuumP));
+  fg.addColorStop(1, '#120a0d');
+  ctx.fillStyle = fg; ctx.fillRect(0, stgY, W, H - stgY);
+  // Perspective stage floorboards
+  ctx.strokeStyle = 'rgba(255, 218, 152, 0.1)'; ctx.lineWidth = 1.5;
+  for (let i = -8; i <= 8; i++) {
+    ctx.beginPath(); ctx.moveTo(W * 0.5 + i * 65, stgY); ctx.lineTo(W * 0.5 + i * 145, H); ctx.stroke();
+  }
+
+  // Sweeping Volumetric Spotlight Cone (Warm Gold -> Narrow Icy Cyan Beam in Vacuum Silence!)
+  const beamW = lerp(240, 88, vacuumP);
+  const bgCone = ctx.createLinearGradient(W * 0.5, 0, W * 0.5, stgY + 40);
+  if (vacuumP < 0.5) {
+    bgCone.addColorStop(0, 'rgba(255, 234, 165, 0.36)'); bgCone.addColorStop(1, 'rgba(255, 200, 102, 0.08)');
+  } else {
+    bgCone.addColorStop(0, 'rgba(150, 242, 236, 0.42)'); bgCone.addColorStop(1, 'rgba(120, 215, 220, 0.09)');
+  }
+  ctx.fillStyle = bgCone;
+  ctx.beginPath(); ctx.moveTo(W * 0.5 - 38, 0); ctx.lineTo(W * 0.5 + 38, 0);
+  ctx.lineTo(W * 0.5 + beamW, stgY + 26); ctx.lineTo(W * 0.5 - beamW, stgY + 26); ctx.closePath(); ctx.fill();
+  // Stage floor spotlight ellipse
+  ctx.fillStyle = vacuumP > 0.5 ? 'rgba(143, 230, 224, 0.24)' : 'rgba(255, 218, 128, 0.28)';
+  ctx.beginPath(); ctx.ellipse(W * 0.5, stgY + 12, beamW * 0.92, 22, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Golden floating dust motes in spotlight
+  for (let i = 0; i < 20; i++) {
+    const mx = W * 0.5 + Math.sin(t * 0.6 + i * 2.1) * (beamW * 0.7);
+    const my = 120 + ((i * 59 + t * 18) % 410);
+    ctx.fillStyle = vacuumP > 0.5 ? 'rgba(170,248,242,0.5)' : 'rgba(255,232,165,0.55)';
+    ctx.beginPath(); ctx.arc(mx, my, 1.5 + (i % 3) * 0.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Elderly Star Magga performing center stage!
+  const bowP = smoothstep(46.8, 49.5, t) * (1 - smoothstep(55.5, 57.0, t));
+  drawMaggaStudio(W * 0.5, stgY + 8, {
+    elderly: true, bow: bowP * 0.85, clutchChest: vacuumP, shock: vacuumP,
+    holdMasks: 1 - vacuumP * 0.45, facing: 1, t
+  });
+
+  // Brass Footlight Shells along front edge of stage
+  for (let i = 0; i < 9; i++) {
+    const fx = 160 + i * 120;
+    if (vacuumP < 0.85) {
+      const flg = ctx.createRadialGradient(fx, stgY + 28, 2, fx, stgY + 28, 52);
+      flg.addColorStop(0, `rgba(255, 215, 118, ${0.65 * (1 - vacuumP)})`); flg.addColorStop(1, 'rgba(255,165,60,0)');
+      ctx.fillStyle = flg; ctx.beginPath(); ctx.arc(fx, stgY + 28, 52, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#382518'; ctx.beginPath(); ctx.arc(fx, stgY + 34, 14, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#d99e48'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Foreground Silhouettes of Cheering Standing Royal Audience (Freeze dead in vacuum!)
+  const clapWave = vacuumP > 0.1 ? 0 : 1;
+  ctx.fillStyle = '#0a070d';
+  for (let i = 0; i < 15; i++) {
+    const ax = 45 + i * 86 + Math.sin(i * 4) * 14;
+    const bounce = clapWave * Math.abs(Math.sin(t * 7.5 + i * 1.1)) * 7;
+    const ay = H + 12 - bounce;
+    ctx.beginPath(); ctx.arc(ax, ay - 64, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ax, ay - 16, 36, 38, 0, Math.PI, 0); ctx.fill();
+    if (clapWave > 0.5 && i % 2 === 0) {
+      // Raised clapping hands
+      ctx.strokeStyle = '#0a070d'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      const cl = Math.sin(t * 14 + i) * 6;
+      ctx.beginPath(); ctx.moveTo(ax - 22, ay - 38); ctx.lineTo(ax - 12 + cl, ay - 76);
+      ctx.moveTo(ax + 22, ay - 38); ctx.lineTo(ax + 12 - cl, ay - 76); ctx.stroke();
+    }
+  }
+
+  // Grand Pleated Crimson Velvet Curtains with Golden Tassels framing left & right!
+  const drawCurtain = (side) => {
+    const openX = lerp(W * 0.5, 195, curtainOpen);
+    ctx.save();
+    if (side === 1) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+    const cg = ctx.createLinearGradient(0, 0, openX, 0);
+    cg.addColorStop(0, '#440914'); cg.addColorStop(0.55, '#821426'); cg.addColorStop(0.88, '#540c18'); cg.addColorStop(1, '#31060e');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(openX + 35, 0);
+    ctx.quadraticCurveTo(openX * 0.72, H * 0.45, openX * 0.92, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    // Pleat shadows
+    ctx.strokeStyle = 'rgba(20, 3, 8, 0.45)'; ctx.lineWidth = 5;
+    for (let p = 1; p <= 4; p++) {
+      const px = (openX / 5) * p;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.quadraticCurveTo(px * 0.85, H * 0.5, px * 0.95, H); ctx.stroke();
+    }
+    // Braided Golden Fringe & Tie-Back Cord!
+    ctx.strokeStyle = '#f2be5c'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(openX + 34, 0); ctx.quadraticCurveTo(openX * 0.72, H * 0.45, openX * 0.92, H); ctx.stroke();
+    ctx.restore();
+  };
+  drawCurtain(0); drawCurtain(1);
+
+  // Ornate Gilded Top Valance
+  ctx.fillStyle = '#5c0e1c';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 52);
+  for (let i = 4; i >= 0; i--) ctx.quadraticCurveTo(i * 256 + 128, 92, i * 256, 52);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#f2be5c'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(0, 52);
+  for (let i = 0; i < 5; i++) ctx.quadraticCurveTo(i * 256 + 128, 92, (i + 1) * 256, 52);
+  ctx.stroke();
+}
+
+// === NEW STUDIO SCENE 4: 180° REVERSE SHOT — 5 CURVED ROWS OF GLOWING LAMB & WOLF MASKS! ===
+function drawMaskAudience(t, revealT) {
+  // Deep gothic opera hall looking OUT from the stage
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.25, 40, W * 0.5, H * 0.45, W * 0.72);
+  bg.addColorStop(0, '#181c2e'); bg.addColorStop(0.55, '#0b0d17'); bg.addColorStop(1, '#04050a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Faint upper royal opera gallery balconies, gilded rails & gothic side boxes in darkness
+  ctx.strokeStyle = 'rgba(225, 185, 118, 0.20)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(W * 0.5, -560, 680, 0.32 * Math.PI, 0.68 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = 'rgba(225, 185, 118, 0.14)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(W * 0.5, -510, 680, 0.32 * Math.PI, 0.68 * Math.PI); ctx.stroke();
+  // Darkened side velvet curtain pillars framing POV from the stage
+  ctx.fillStyle = '#1b050b';
+  ctx.fillRect(0, 0, 38, H); ctx.fillRect(W - 38, 0, 38, H);
+  ctx.strokeStyle = 'rgba(235, 188, 98, 0.32)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(38, 0); ctx.lineTo(38, H); ctx.moveTo(W - 38, 0); ctx.lineTo(W - 38, H); ctx.stroke();
+
+  // 5 Curved Theater Rows (drawn Back Row 5 -> Front Row 1, lit Wave-by-Wave Front Row 1 -> Back Row 5!)
+  const rows = [
+    { idx: 4, y: 205, count: 20, sc: 0.48, revealAt: 4.9 }, // Back row 5
+    { idx: 3, y: 282, count: 18, sc: 0.58, revealAt: 3.8 }, // Row 4
+    { idx: 2, y: 372, count: 16, sc: 0.70, revealAt: 2.7 }, // Row 3
+    { idx: 1, y: 478, count: 13, sc: 0.86, revealAt: 1.6 }, // Row 2
+    { idx: 0, y: 604, count: 11, sc: 1.06, revealAt: 0.5 }, // Front Row 1 (closest to stage!)
+  ];
+
+  rows.forEach(row => {
+    const span = W + 110;
+    for (let i = 0; i < row.count; i++) {
+      const u = (i + 0.5) / row.count;
+      const curve = Math.sin(u * Math.PI) * 34 * row.sc;
+      const sx = -55 + u * span;
+      const sy = row.y - curve;
+      const isLambMask = ((i + row.idx) % 2 === 0);
+      // Individual wave delay across the row from center outward!
+      const centerDist = Math.abs(u - 0.5) * 1.1;
+      const lit = easeOutBack(clamp((revealT - row.revealAt - centerDist * 0.55) / 0.55));
+
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(row.sc, row.sc);
+      // Aristocratic dark silhouette cloak & collared shoulders
+      ctx.fillStyle = row.idx > 2 ? '#0b0c15' : '#0f101c';
+      ctx.beginPath(); ctx.ellipse(0, 52, 42, 46, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#151626';
+      ctx.beginPath(); ctx.moveTo(-22, 18); ctx.lineTo(0, 34); ctx.lineTo(22, 18); ctx.lineTo(14, 10); ctx.lineTo(-14, 10); ctx.closePath(); ctx.fill();
+
+      // Dark human head before mask lights up
+      ctx.fillStyle = '#0d0e18';
+      ctx.beginPath(); ctx.ellipse(0, -14, 21, 25, 0, 0, Math.PI * 2); ctx.fill();
+
+      // ★ GLOWING LAMB OR WOLF MASK IGNITING WAVE BY WAVE! ★
+      if (lit > 0.02) {
+        ctx.save(); ctx.globalAlpha = clamp(lit);
+        const pulse = 0.88 + Math.sin(t * 3.5 + i + row.idx) * 0.12;
+        if (isLambMask) {
+          // Carved Ivory Lamb Mask + Blazing Amber Eyes (Wolf's mask!)
+          const mg = ctx.createRadialGradient(0, -14, 4, 0, -14, 46);
+          mg.addColorStop(0, `rgba(255, 204, 108, ${0.42 * pulse})`); mg.addColorStop(1, 'rgba(255,165,60,0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, -14, 46, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#f8efd8';
+          ctx.beginPath(); ctx.ellipse(0, -14, 19, 23, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#241c28'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(0, -25, 4.5, 0, Math.PI * 1.5); ctx.stroke();
+          ctx.fillStyle = '#ffaa32'; ctx.shadowColor = '#ff8c1a'; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.moveTo(-12, -14); ctx.quadraticCurveTo(-6, -19, -2, -13); ctx.quadraticCurveTo(-7, -10, -12, -14); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(12, -14); ctx.quadraticCurveTo(6, -19, 2, -13); ctx.quadraticCurveTo(7, -10, 12, -14); ctx.fill();
+          ctx.shadowBlur = 0;
+        } else {
+          // Carved Obsidian Wolf Mask + Glowing Cyan Crescent Eyes (Lamb's mask!)
+          const mg = ctx.createRadialGradient(0, -14, 4, 0, -14, 48);
+          mg.addColorStop(0, `rgba(143, 232, 224, ${0.46 * pulse})`); mg.addColorStop(1, 'rgba(143,220,211,0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, -14, 48, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#141524'; ctx.strokeStyle = 'rgba(150, 242, 234, 0.72)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(14, -30); ctx.lineTo(21, -20);
+          ctx.quadraticCurveTo(18, 0, 0, 11); ctx.quadraticCurveTo(-18, 0, -21, -20); ctx.lineTo(-14, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#9ef7ec'; ctx.shadowColor = '#7de6da'; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.moveTo(-13, -15); ctx.quadraticCurveTo(-7, -20, -2, -14); ctx.quadraticCurveTo(-8, -11, -13, -15); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(13, -15); ctx.quadraticCurveTo(7, -20, 2, -14); ctx.quadraticCurveTo(8, -11, 13, -15); ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  });
+}
+
+// === MASTER FRAME RENDERER (80s PART 2: SEAMLESS MORPHS + ACT 3 & ACT 4!) ===
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  const groundY = 568;
+
+  // --- SECTION A (0.0s - 41.5s): KINDRED MORPH -> WASTELAND WAGON -> STORM SPRINT ---
+  if (t < 42.5) {
+    const morphP = easeInOutCubic(clamp((t - 1.2) / 4.2)); // 0=Kindred Twins under Moon -> 1=Wasteland Wagon Oil Lantern
+    const stormP = smoothstep(28.5, 31.2, t);
+    const sprintP = clamp((t - 30.2) / 11.0);
+    const camPan = sprintP * 1120;
+
+    // Sky Color Script: Deep Silver Night -> Misty Teal-Indigo Wasteland -> Storm Lightning Navy
+    let topC = lerpRGB([8, 10, 20], [16, 20, 34], morphP);
+    let midC = lerpRGB([19, 24, 38], [32, 46, 62], morphP);
+    let botC = lerpRGB([26, 22, 34], [54, 72, 86], morphP);
+    if (stormP > 0) {
+      topC = lerpRGB([16, 20, 34], [8, 12, 22], stormP);
+      midC = lerpRGB([32, 46, 62], [18, 28, 44], stormP);
+      botC = lerpRGB([54, 72, 86], [34, 48, 66], stormP);
+    }
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, topC); sky.addColorStop(0.55, midC); sky.addColorStop(1, botC);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Lightning flash at 29.2s & 34.8s
+    let flash = 0;
+    [29.2, 34.8].forEach(lt => { if (t >= lt && t < lt + 0.35) flash = Math.max(flash, (1 - (t - lt) / 0.35) * 0.72); });
+    if (flash > 0) { ctx.fillStyle = `rgba(215, 242, 255, ${flash})`; ctx.fillRect(0, 0, W, H); }
+
+    // Starfield (dims during storm)
+    const starA = clamp(1 - stormP * 0.9);
+    if (starA > 0.05) {
+      ctx.fillStyle = '#f5ebd6';
+      STARS.forEach(s => {
+        ctx.globalAlpha = starA * (0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + s.ph)));
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // Painterly curved distant wasteland hills (fade in with morphP)
+    ctx.save(); ctx.globalAlpha = smoothstep(0.15, 0.85, morphP);
+    const drawHill = (par, baseY, amp, col) => {
+      const off = -camPan * par;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-400, H);
+      let px = off - 440, py = baseY;
+      ctx.lineTo(px, py);
+      for (let i = -1; i <= 14; i++) {
+        const mx = off + i * 240, my = baseY + Math.sin(i * 1.4 + par * 7) * amp;
+        ctx.quadraticCurveTo(px, py, (px + mx) * 0.5, (py + my) * 0.5); px = mx; py = my;
+      }
+      ctx.lineTo(W + 600, H); ctx.closePath(); ctx.fill();
+    };
+    drawHill(0.15, 345, 52, stormP > 0.5 ? '#121d2c' : '#1b2838');
+    drawHill(0.32, 425, 42, stormP > 0.5 ? '#0c1420' : '#131d2b');
+
+    // Gnarled Storm Forest Pines during Sprint (right of wasteland!)
+    for (let i = 0; i < 12; i++) {
+      const tx = 1120 + i * 135 - camPan;
+      if (tx < -120 || tx > W + 120) continue;
+      const th = 260 + (i % 3) * 65, sw = Math.sin(t * 4.5 + i) * 14 * stormP;
+      ctx.fillStyle = '#0d1622';
+      ctx.fillRect(tx - 9, groundY - th * 0.55, 18, th * 0.55);
+      for (let tier = 0; tier < 3; tier++) {
+        const tw = 74 - tier * 16, ty = groundY - th * (0.34 + tier * 0.24);
+        ctx.beginPath(); ctx.moveTo(tx + sw, ty - 75); ctx.lineTo(tx + tw + sw * 0.5, ty + 8); ctx.lineTo(tx - tw + sw * 0.5, ty + 8); ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // Wasteland Ground Plane + Rain Puddle Reflections
+    const gg = ctx.createLinearGradient(0, groundY, 0, H);
+    gg.addColorStop(0, '#1e212e'); gg.addColorStop(1, '#090912');
+    ctx.fillStyle = gg; ctx.fillRect(0, groundY, W, H - groundY);
+    if (stormP > 0.2) {
+      ctx.strokeStyle = `rgba(170, 220, 240, ${0.22 * stormP})`; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 14; i++) {
+        const px = ((i * 150 - camPan * 1.05) % (W + 180) + W + 180) % (W + 180) - 90;
+        ctx.beginPath(); ctx.ellipse(px, groundY + 28 + (i % 3) * 18, 22 + Math.sin(t * 8 + i) * 6, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // Overturned Troupe Wagon (with hanging lantern at x=315 + 142 = 457, y=groundY-116)
+    const wagonX = 315 - camPan;
+    drawTroupeWagon(wagonX, groundY, t, smoothstep(0.65, 1.0, morphP));
+
+    // Rolling Cyan Spirit Mist as Kindred arrive (t = 7.5s -> 29s)
+    const mistA = smoothstep(7.5, 11.5, t) * (1 - smoothstep(29.0, 31.0, t));
+    if (mistA > 0.02) {
+      for (let m = 0; m < 6; m++) {
+        const mx = 620 + m * 145 - Math.sin(t * 0.8 + m) * 40 - camPan;
+        const mg = ctx.createRadialGradient(mx, groundY - 20, 10, mx, groundY - 20, 190);
+        mg.addColorStop(0, `rgba(128, 224, 214, ${0.24 * mistA})`); mg.addColorStop(1, 'rgba(128,224,214,0)');
+        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, groundY - 20, 190, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // --- YOUNG MAGGA RIG (Crouch trembling -> Leap onto crate & Bluff -> Storm Sprint!) ---
+    const standP = easeOutCubic(smoothstep(21.2, 22.8, t));
+    const sprintStart = smoothstep(29.8, 31.2, t);
+    const maggaX = lerp(lerp(425, 470, standP), 495, sprintStart) - camPan * (1 - sprintStart);
+    const maggaY = groundY - standP * (1 - sprintStart) * 52;
+    drawMaggaStudio(maggaX, maggaY, {
+      elderly: false,
+      crouch: (1 - standP) * (1 - sprintStart),
+      runPhase: t * 14.5,
+      runAmp: sprintStart,
+      actSpread: smoothstep(22.6, 23.6, t) * (1 - sprintStart),
+      shock: smoothstep(11.0, 12.2, t) * (1 - standP) + smoothstep(26.0, 27.0, t) * (1 - sprintStart),
+      holdMasks: sprintStart,
+      facing: 1, t
+    });
+
+    // --- KINDRED ARRIVING IN WASTELAND (t = 9.5s -> 33s) ---
+    const kinIn = easeOutCubic(smoothstep(9.5, 13.8, t));
+    const kinOut = smoothstep(30.2, 34.5, t);
+    if (kinIn > 0.02 && kinOut < 0.99) {
+      ctx.save(); ctx.globalAlpha = kinIn * (1 - kinOut);
+      const lx = lerp(1180, 815, kinIn) - camPan * 0.4;
+      const wx = lerp(1360, 995, kinIn) - camPan * 0.4;
+      const bowRaise = smoothstep(24.0, 26.0, t);
+      // Jaw clacks at 26.2, 27.1, 28.0!
+      let clack = 0.18 + smoothstep(17.4, 18.2, t) * (1 - smoothstep(18.6, 19.4, t)) * 0.65;
+      [26.2, 27.1, 28.0].forEach(ct => { if (t >= ct - 0.18 && t < ct + 0.18) clack = Math.max(clack, 1 - Math.abs(t - ct) / 0.18); });
+      drawLambSolo(lx, groundY - 195, 0.88, t, bowRaise, -1); // Lamb faces left toward Magga!
+      drawWolfSolo(wx, groundY - 245, 0.94, t, clack, Math.sin(t * 2.4) * 0.08 - (t > 25.5 ? 0.14 : 0), 1);
+      ctx.restore();
+    }
+    ctx.restore(); // end wasteland scene alpha
+
+    // --- SEAMLESS MORPH TRANSITION 1 (0.0s - 5.4s): KINDRED TWIN RING -> SWINGING WAGON LANTERN! ---
+    if (morphP < 0.98) {
+      ctx.save();
+      const ringA = 1 - smoothstep(0.65, 0.98, morphP);
+      // Fade out Kindred Twins from Act 2 ending
+      if (morphP < 0.65) {
+        ctx.save(); ctx.globalAlpha = 1 - smoothstep(0.05, 0.62, morphP);
+        drawLambSolo(W * 0.5 - 245, 405, 0.95, t, 0, 1);
+        drawWolfSolo(W * 0.5 + 245, 395, 0.95, t, 0.25, 0, 1);
+        ctx.restore();
+      }
+      // The Glowing Yin-Yang Ring smoothly orbits, shrinks, warms to lantern gold, and docks onto the Wagon Lantern (457, 452)!
+      const rx = lerp(W * 0.5, 457, morphP);
+      const ry = lerp(400, groundY - 116, morphP);
+      const rad = lerp(265, 16, morphP);
+      const ringCol = lerpRGB([143, 228, 218], [255, 218, 125], morphP);
+      ctx.save(); ctx.translate(rx, ry); ctx.rotate(t * 0.6 + morphP * 5.2);
+      ctx.strokeStyle = ringCol; ctx.lineWidth = lerp(2.5, 5.0, morphP); ctx.globalAlpha = ringA;
+      ctx.setLineDash([lerp(14, 120, morphP), lerp(16, 0, morphP)]);
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      if (morphP > 0.45) {
+        const lg = ctx.createRadialGradient(0, 0, 2, 0, 0, rad * 3.5);
+        lg.addColorStop(0, `rgba(255, 226, 136, ${(morphP - 0.45) * 1.6})`); lg.addColorStop(1, 'rgba(255, 175, 65, 0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, rad * 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // --- STORM RAIN & SEAMLESS MORPH TRANSITION 2 (39.0s - 42.5s): RAIN STREAKS -> GOLDEN CURTAIN TASSELS! ---
+    if (stormP > 0.05) {
+      const m2 = smoothstep(39.0, 42.3, t); // 0=slanted cold rain -> 1=vertical molten gold curtain threads!
+      const slant = lerp(-18, 0, m2);
+      const rainCol = lerpRGB([185, 228, 245], [248, 198, 92], m2);
+      ctx.save();
+      ctx.strokeStyle = rainCol; ctx.lineWidth = lerp(1.8, 3.8, m2);
+      ctx.globalAlpha = stormP * lerp(0.58, 0.92, m2);
+      RAINDROPS.forEach(d => {
+        const rx = ((d.x0 - t * 210 * (1 - m2)) % (W + 160) + W + 160) % (W + 160) - 80;
+        const ry = ((d.y0 + t * d.spd * (1 - m2 * 0.78)) % (H + 120)) - 60;
+        const len = lerp(d.len, H * 0.95, m2 * m2);
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + slant, ry + len); ctx.stroke();
+      });
+      // Crimson royal velvet sweeps down behind the golden threads at 40.5s - 42.5s!
+      const velP = smoothstep(40.2, 42.4, t);
+      if (velP > 0.01) {
+        ctx.globalAlpha = velP;
+        ctx.fillStyle = '#5c0e1c'; ctx.fillRect(0, 0, W, H * velP);
+        ctx.fillStyle = '#f2be5c'; ctx.fillRect(0, H * velP - 8, W, 8);
+      }
+      ctx.restore();
+    }
+  }
+
+  // --- SECTION B (42.5s - 63.0s): ROYAL OPERA STAGE (CURTAIN PARTING -> ELDERLY MAGGA -> 6S VACUUM DROP!) ---
+  else if (t < 63.0) {
+    const curtainOpen = easeInOutCubic(smoothstep(42.5, 46.2, t));
+    const vacuumP = smoothstep(56.95, 57.5, t);
+    const zoomShock = smoothstep(57.5, 62.5, t);
+
+    ctx.save();
+    // Slow dramatic push-in zoom onto Elderly Magga's horrified face during vacuum silence!
+    const z = 1 + zoomShock * 0.52;
+    ctx.translate(W * 0.5, H * 0.54); ctx.scale(z, z); ctx.translate(-W * 0.5, -H * 0.54);
+    drawRoyalStage(t, curtainOpen, vacuumP);
+    ctx.restore();
+  }
+
+  // --- SECTION C (63.0s - 72.5s): 180° REVERSE SHOT — 5 CURVED ROWS OF GLOWING LAMB & WOLF MASKS! ---
+  else if (t < 72.5) {
+    const revT = t - 63.0;
+    const pullBack = easeOutCubic(clamp(revT / 8.5));
+    ctx.save();
+    const z = lerp(1.16, 1.0, pullBack);
+    ctx.translate(W * 0.5, H * 0.5); ctx.scale(z, z); ctx.translate(-W * 0.5, -H * 0.5);
+    drawMaskAudience(t, revT);
+    ctx.restore();
+    // Crisp 0.25s lens-flash cut into the 180° reverse shot
+    if (revT < 0.28) {
+      ctx.fillStyle = `rgba(195, 248, 244, ${(1 - revT / 0.28) * 0.45})`; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // --- SECTION D (72.5s - 80.0s): ROSE-GOLD DAWN ROAD EPILOGUE (Official《木秀于林》Closing!) ---
+  else {
+    const epT = t - 72.5;
+    const fadeP = smoothstep(0, 1.4, epT);
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#362246'); sky.addColorStop(0.45, '#be6254'); sky.addColorStop(0.82, '#f5be78'); sky.addColorStop(1, '#ffe9b8');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Rising Golden Dawn Sun & Volumetric Rays
+    const sunX = W * 0.5, sunY = lerp(520, 415, clamp(epT / 7.5));
+    const sg = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 360);
+    sg.addColorStop(0, 'rgba(255, 245, 200, 0.92)'); sg.addColorStop(0.4, 'rgba(255, 198, 118, 0.42)'); sg.addColorStop(1, 'rgba(255, 165, 90, 0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunX, sunY, 360, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff8df'; ctx.beginPath(); ctx.arc(sunX, sunY, 64, 0, Math.PI * 2); ctx.fill();
+
+    // Rolling misty dawn hills & sunlit road leading to horizon
+    ctx.fillStyle = '#5a2d3a';
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W * 0.28, 430, W * 0.52, 505);
+    ctx.quadraticCurveTo(W * 0.78, 420, W, 485); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#331c28';
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W * 0.35, 500, W * 0.5, 530);
+    ctx.quadraticCurveTo(W * 0.72, 505, W, 550); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    // Winding golden road into dawn
+    const rg = ctx.createLinearGradient(0, 520, 0, H);
+    rg.addColorStop(0, 'rgba(255, 224, 148, 0.58)'); rg.addColorStop(1, 'rgba(90, 45, 52, 0.2)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.moveTo(W * 0.47, 520); ctx.lineTo(W * 0.53, 520); ctx.lineTo(W * 0.68, H); ctx.lineTo(W * 0.32, H); ctx.closePath(); ctx.fill();
+
+    // Lamb & Wolf gliding peacefully side-by-side into the sunrise!
+    const dist = clamp(epT / 7.5);
+    const sc = lerp(0.86, 0.52, dist);
+    const cy = lerp(455, 495, dist);
+    drawLambSolo(W * 0.5 - lerp(120, 62, dist), cy, sc, t, 0, 1);
+    drawWolfSolo(W * 0.5 + lerp(125, 68, dist), cy - 16, sc * 0.96, t, 0.12, 0.04, 1);
+
+    // Floating warm dawn petals
+    ctx.fillStyle = 'rgba(255, 232, 198, 0.75)';
+    PETALS.forEach(p => {
+      const px = (p.x + t * 48) % (W + 40) - 20;
+      const py = (p.y + Math.sin(t * 2 + p.ph) * 28 + t * 22) % H;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(t * 2 + p.ph);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5 * p.s, 2.5 * p.s, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    });
+
+    // End Title Stamp (t >= 76.2s)
+    if (epT >= 3.7) {
+      const tp = easeOutBack(clamp((epT - 3.7) / 0.7));
+      ctx.save(); ctx.translate(W * 0.5, 118); ctx.scale(tp, tp);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fffaf0';
+      ctx.shadowColor = 'rgba(60, 22, 34, 0.75)'; ctx.shadowBlur = 18;
+      ctx.font = '700 44px "Noto Serif CJK SC", "Songti SC", serif';
+      ctx.fillText('双 生 之 灵  ·  千 珏', 0, 0);
+      ctx.shadowBlur = 0; ctx.fillStyle = '#ffe1a4'; ctx.font = '600 14px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillText('EP01 下篇完 · 改编自官方正史《完美的临终》《木秀于林》', 0, 30);
+      ctx.restore();
+    }
+
+    // Soft crossfade from reverse mask hall into dawn mist
+    if (fadeP < 1) {
+      ctx.fillStyle = `rgba(255, 240, 215, ${(1 - fadeP) * 0.75})`; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // --- 12FPS HAND-CRAFTED PARCHMENT GRAIN + CINEMA VIGNETTE ---
+  ctx.save();
+  const gStep = Math.floor(t * 12);
+  ctx.translate((gStep * 37) % 160 - 160, (gStep * 53) % 160 - 160);
+  ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, W + 320, H + 320);
+  ctx.restore();
+
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.7);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(5,4,10,0.54)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  // --- POETIC SUBTITLES (ZERO VOICEOVER — STORYTELLING BY VISUALS + MUSIC + SUBTITLES!) ---
+  let sub = '', cls = 'sub', lbl = '① 星环变形油灯';
+  if (t < 6.2) { sub = '从此，羊与狼走遍世间。\n直到某夜，荒野一盏摇晃的油灯下——'; cls = 'sub'; lbl = '① 无缝变形转场 · 双生星环 → 荒野马车油灯'; }
+  else if (t < 11.4) { sub = '戏班马车翻倒在泥里。\n年少的女演员玛迦缩在车影后，浑身发抖。'; cls = 'sub'; lbl = '② 第三幕《完美的临终》· 少女玛迦藏身断车'; }
+  else if (t < 17.4) { sub = '幽青迷雾漫过车轮——\n传闻里只存在于戏剧中的千珏，真的来了。'; cls = 'sub accent'; lbl = '② 少女惊喘 · 羊灵与暗焰狼灵踏雾降临'; }
+  else if (t < 22.2) { sub = '黑狼低沉咆哮，炽金独眼死死锁住她。'; cls = 'sub whisper'; lbl = '② 低沉狼吼 · 生死压迫对峙'; }
+  else if (t < 26.0) { sub = '玛迦颤着腿爬上木箱，张开双臂演起了此生最险的戏——\n“今晚没有月亮，也没有星星！你们来早了！”'; cls = 'sub accent'; lbl = '③ 生死演技拖延 · 少女强装镇定指天演戏'; }
+  else if (t < 29.2) { sub = '羊灵轻抬灵弓，黑狼歪着头，\n獠牙发出森白的“咔哒、咔哒”磕牙声。'; cls = 'sub whisper'; lbl = '③ 狼灵三连咔哒磕牙 + 威胁低吼'; }
+  else if (t < 39.0) { sub = '惊雷劈下！玛迦抱起戏班的羊狼面具，拼命冲进暴雨黑林——\n她发誓，要把这场逃生演成世上最伟大的剧目！'; cls = 'sub'; lbl = '④ 惊雷暴雨狂奔 · 少女怀抱羊狼面具突围'; }
+  else if (t < 45.8) { sub = '一年，十年，五十年过去。\n暴雨化作了王宫大剧院的金丝红幕——'; cls = 'sub accent'; lbl = '④ 无缝变形转场 · 暴雨斜线 → 金流苏红绒大幕'; }
+  else if (t < 56.9) { sub = '白发苍苍的大名伶玛迦，戴着羊狼面具谢幕。\n满场贵族起立欢呼，掌声如雷——她以为，自己早已赢了死神。'; cls = 'sub'; lbl = '⑤ 第四幕 · 金碧辉煌王宫舞台与雷鸣掌声'; }
+  else if (t < 63.0) { sub = '可就在下一秒——\n所有掌声、乐声与灯光，骤然归于死寂。'; cls = 'sub cold'; lbl = '⑥ ★ 6秒真空窒息静音 ★ 聚光灯缩成冷白光柱'; }
+  else if (t < 68.5) { sub = '玛迦颤抖着抬起头，望向漆黑的观众席——'; cls = 'sub cold'; lbl = '⑦ ★ 180° 镜头反打 ★ 五排观众逐排点亮羊狼面具！'; }
+  else if (t < 72.5) { sub = '满场几百张为她鼓掌的脸，都不再是人类——\n要么是羊，要么是狼。'; cls = 'sub accent'; lbl = '⑦ 满场羊与狼 · 幽灵狼嚎回荡剧院'; }
+  else if (t < 76.2) { sub = '“直至世间独剩千珏时，你会逃开我吗？”'; cls = 'sub whisper'; lbl = '⑧ 破晓闭环 · 官方《木秀于林》终章对白'; }
+  else { sub = '“我永不逃你，亲爱的狼。”'; cls = 'sub accent'; lbl = '⑧ 羊与狼并肩走入晨曦 · EP01 剧终'; }
+
+  subEl.textContent = sub; subEl.className = cls; phaseLabel.textContent = lbl;
+  const pct = (t / DURATION) * 100;
+  fillEl.style.width = pct + '%'; thumbEl.style.left = pct + '%';
+  tcEl.textContent = `${t.toFixed(1).padStart(4,'0')}s / ${DURATION.toFixed(1)}s`;
+}
+
+function tick(now) {
+  if (!lastPerf) lastPerf = now;
+  const dt = Math.min(0.05, (now - lastPerf) / 1000);
+  lastPerf = now;
+  if (playing) {
+    curTime += dt;
+    if (curTime >= DURATION) { curTime = DURATION; playing = false; playBtn.textContent = '▶ 重播'; }
+    else updateAudio(curTime);
+  }
+  render(curTime);
+  requestAnimationFrame(tick);
+}
+
+function toggle() {
+  initAudio();
+  if (curTime >= DURATION) { curTime = 0; fired.clear(); lastBeat = -1; }
+  playing = !playing; overlay.classList.add('hidden');
+  playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  if (!playing && ambGain && rainGain && crowdGain && padGain) {
+    [ambGain, rainGain, crowdGain, padGain].forEach(g => g.gain.setTargetAtTime(0.0001, actx.currentTime, 0.12));
+  }
+}
+
+function jump(t) {
+  initAudio(); curTime = clamp(t, 0, DURATION);
+  fired.clear(); lastBeat = Math.floor(curTime / BEAT) - 1;
+  [
+    ['lanternCreak', 4.0], ['gasp', 11.6], ['wolfGrowl1', 17.6],
+    ['jaw1', 26.4], ['jaw2', 27.3], ['jaw3', 28.2], ['thunder', 29.4],
+    ['curtainGliss', 41.4], ['vacuumDrop', 57.2],
+    ['row0', 63.7], ['row1', 64.8], ['row2', 65.9], ['row3', 67.0], ['row4', 68.1],
+    ['wolfHowl', 69.0], ['dawnChord', 73.2]
+  ].forEach(([k, ts]) => { if (curTime > ts) fired.add(k); });
+  overlay.classList.add('hidden'); playing = true; playBtn.textContent = '⏸ 暂停';
+}
+
+let hasStarted = false;
+function startOrToggle() {
+  if (!hasStarted && !playing) { hasStarted = true; curTime = 0; fired.clear(); lastBeat = -1; }
+  toggle();
+}
+stage.addEventListener('click', startOrToggle);
+playBtn.addEventListener('click', startOrToggle);
+restartBtn.addEventListener('click', () => { hasStarted = true; jump(0); });
+muteBtn.addEventListener('click', () => {
+  muted = !muted; if (master) master.gain.value = muted ? 0 : 0.92;
+  muteBtn.textContent = muted ? '🔇 已静音' : '🔊 声音开';
+});
+document.querySelectorAll('.jmp').forEach(b => b.addEventListener('click', () => { hasStarted = true; jump(parseFloat(b.dataset.t)); }));
+scrub.addEventListener('click', (e) => { hasStarted = true; const r = scrub.getBoundingClientRect(); jump(clamp((e.clientX - r.left) / r.width) * DURATION); });
+
+const qsT = new URLSearchParams(location.search).get('t');
+if (qsT !== null && !isNaN(parseFloat(qsT))) {
+  curTime = clamp(parseFloat(qsT), 0, DURATION);
+  hasStarted = true;
+  overlay.style.display = 'none';
+  render(curTime);
+} else {
+  curTime = 69.5; // Striking opening poster: 5 rows of glowing Lamb & Wolf masks before clicking Play!
+  render(curTime);
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EP01《千珏：双生之灵》V3.2 无缝转场强律动音画样片 (2:30)</title>
+<style>
+  :root {
+    --bg: #0c0b10;
+    --panel: #14131c;
+    --border: rgba(239, 230, 213, 0.14);
+    --text: #efe6d5;
+    --muted: rgba(239, 230, 213, 0.62);
+    --cyan: #8fdcd3;
+    --gold: #e5a94c;
+    --crimson: #e04646;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 335px;
+    background: #040307;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+    cursor: pointer;
+  }
+  canvas#fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hud-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 4;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    gap: 8px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(8, 7, 13, 0.78);
+    border: 1px solid rgba(239, 230, 213, 0.16);
+    color: rgba(239, 230, 213, 0.9);
+    backdrop-filter: blur(4px);
+    letter-spacing: 0.03em;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px currentColor;
+  }
+  .meters { display: inline-flex; align-items: center; gap: 5px; }
+  .m-led {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    color: rgba(239,230,213,0.58);
+  }
+  .m-led i {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: rgba(239,230,213,0.18);
+    transition: transform 0.06s, background 0.08s, box-shadow 0.08s;
+  }
+  .m-led.on i {
+    transform: scale(1.35);
+    box-shadow: 0 0 8px currentColor;
+  }
+  .bridge-badge {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    background: rgba(229, 169, 76, 0.18);
+    border: 1px solid rgba(229, 169, 76, 0.55);
+    color: #ffe9be;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .bridge-badge.show { opacity: 1; }
+  .subtitle-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 26px 42px;
+    text-align: center;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .kicker {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    opacity: 0.88;
+    margin-bottom: 10px;
+    min-height: 16px;
+  }
+  .main-line {
+    font-size: clamp(19px, 3.05vw, 30px);
+    font-weight: 700;
+    line-height: 1.48;
+    letter-spacing: 0.08em;
+    color: #f4ece0;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.9);
+    max-width: 92%;
+    will-change: transform;
+  }
+  .main-line.impact {
+    font-size: clamp(22px, 3.6vw, 36px);
+    letter-spacing: 0.13em;
+    color: #fff6e6;
+    text-shadow: 0 0 24px rgba(143, 220, 211, 0.62), 0 4px 20px rgba(0,0,0,0.95);
+  }
+  .main-line.crimson {
+    color: #ffd7c2;
+    text-shadow: 0 0 24px rgba(224, 70, 70, 0.78), 0 4px 20px rgba(0,0,0,0.95);
+  }
+  .main-line.gold {
+    color: #ffebc2;
+    text-shadow: 0 0 24px rgba(229, 169, 76, 0.75), 0 4px 20px rgba(0,0,0,0.95);
+  }
+  .main-line.whisper {
+    font-style: italic;
+    font-weight: 500;
+    color: #cfece8;
+    letter-spacing: 0.1em;
+  }
+  .sub-note {
+    margin-top: 12px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11.5px;
+    color: rgba(239, 230, 213, 0.62);
+    letter-spacing: 0.05em;
+    min-height: 18px;
+  }
+  .overlay-start {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: radial-gradient(circle at center, rgba(16,14,24,0.68), rgba(4,3,7,0.95));
+    transition: opacity 0.25s ease;
+  }
+  .overlay-start.hidden { opacity: 0; pointer-events: none; }
+  .play-badge {
+    padding: 10px 24px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #8fdcd3, #e5a94c);
+    color: #100c14;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 13.5px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 0 28px rgba(143, 220, 211, 0.42);
+  }
+  .overlay-hint {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(239,230,213,0.06);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: rgba(239,230,213,0.14); }
+  .btn.active {
+    background: rgba(143, 220, 211, 0.2);
+    border-color: rgba(143, 220, 211, 0.65);
+    color: #d9fbf7;
+  }
+  .btn.primary {
+    background: rgba(229, 169, 76, 0.22);
+    border-color: rgba(229, 169, 76, 0.65);
+    color: #ffe9c2;
+    font-weight: 700;
+    min-width: 68px;
+  }
+  .scrub-wrap {
+    flex: 1;
+    position: relative;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .scrub-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg,
+      #59438f 0%, #d48842 8%, #2e7868 13%, #689fba 17%,
+      #d6e6ee 22%, #13131b 27%, #8fdcd3 32%,
+      #8f2b22 38%, #2d6f70 46%, #a82832 56%, #295944 62%,
+      #e8b85b 72%, #101620 82%, #e8b86b 92%, #1c1926 100%);
+    opacity: 0.8;
+    position: relative;
+    overflow: hidden;
+  }
+  .scrub-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: rgba(255,255,255,0.45);
+  }
+  .scrub-thumb {
+    position: absolute;
+    left: 0%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff6e6;
+    border: 2px solid #0c0b10;
+    transform: translateX(-50%);
+    box-shadow: 0 0 8px rgba(255,255,255,0.75);
+  }
+  .timecode {
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    color: var(--muted);
+    min-width: 78px;
+    text-align: right;
+  }
+  .acts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .acts-label { font-size: 11px; color: var(--muted); margin-right: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="fx"></canvas>
+    <div class="hud-top">
+      <div class="pill"><span class="dot" id="moodDot"></span><span id="shotTag">S01 · 深紫冷开场</span></div>
+      <div class="pill">
+        <span class="meters">
+          <span class="m-led" id="ledKick" style="color:#e04646"><i></i>鼓</span>
+          <span class="m-led" id="ledPerc" style="color:#e5a94c"><i></i>敲</span>
+          <span class="m-led" id="ledPluck" style="color:#8fdcd3"><i></i>弦</span>
+          <span class="m-led" id="ledBass" style="color:#9f7aea"><i></i>低</span>
+        </span>
+        <span style="opacity:.35">|</span>
+        <span id="sfxTag">88 BPM 整小节无缝引擎</span>
+      </div>
+    </div>
+    <div class="subtitle-layer">
+      <div class="kicker" id="kicker">EP01 · V3.2 无缝音乐转场版</div>
+      <div class="main-line" id="mainLine">点击播放 · 试听无缝转场 + 呼吸气口版 (2:30)</div>
+      <div class="sub-note" id="subNote">全部切换严格对齐整小节第一拍 · 配统一混响母线、乐章收尾停顿、过门鼓花与竖琴滑音桥接</div>
+    </div>
+    <div class="bridge-badge" id="bridgeBadge">🎵 乐章过门桥接</div>
+    <div class="overlay-start" id="overlay">
+      <div class="play-badge">▶ 播放 V3.2 无缝转场强律动样片 (2:30)</div>
+      <div class="overlay-hint">重点试听衔接点：0:48(停顿呼吸→荒野) · 1:09(鼓花爬坡→追猎) · 1:35(暴雨滑音留白→王宫圆舞曲)</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button class="btn primary" id="playBtn">▶ 播放</button>
+      <button class="btn" id="muteBtn">🔊 声音开</button>
+      <div class="scrub-wrap" id="scrub">
+        <div class="scrub-track"><div class="scrub-fill" id="scrubFill"></div></div>
+        <div class="scrub-thumb" id="scrubThumb"></div>
+      </div>
+      <div class="timecode" id="timecode">00:00 / 02:30</div>
+    </div>
+    <div class="acts">
+      <span class="acts-label">衔接点快测：</span>
+      <button class="btn act-btn" data-t="0">① 开场 0:00</button>
+      <button class="btn act-btn" data-t="46">🔗 衔接1: 停顿→荒野 0:46</button>
+      <button class="btn act-btn" data-t="68">🔗 衔接2: 鼓花→追猎 1:08</button>
+      <button class="btn act-btn" data-t="95">🔗 衔接3: 留白→王宫 1:35</button>
+      <button class="btn act-btn" data-t="118">🔗 衔接4: 掌声→死寂 1:58</button>
+      <button class="btn" id="restartBtn" style="margin-left:auto">↺ 重播</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Strict Bar Grid: 88 BPM -> 1 beat = 0.681818s, 1 bar (16 steps) = 2.727273s!
+// 55 bars = 150.000 seconds EXACTLY! Every single transition lands on Bar Beat 1!
+const BPM = 88;
+const BAR_DUR = (60 / BPM) * 4;       // 2.7272727s
+const STEP_DUR = BAR_DUR / 16;        // 0.1704545s
+const DURATION = BAR_DUR * 55;        // 150.000s exact!
+const barT = (b) => b * BAR_DUR;
+
+/*
+  EXACT BAR-ALIGNED MUSICAL ARCHITECTURE (55 Bars = 150s):
+  - Bar 0..9   (0:00 - 27.27s): ACT 1 · Dark Fairytale Groove (0:00-0:00.68 1-beat cold-open bell -> instant groove on Beat 2/Bar 1!)
+      * Bar 9  (24.55 - 27.27s): Additive celesta shimmer turnaround (smoothly ushers in Blizzard!)
+  - Bar 10..11 (27.27 - 32.73s): ACT 2a · Blizzard Groove (same groove + icy celesta, zero jump!)
+  - Bar 12     (32.73 - 35.45s): BRIDGE 1 · Soft Decrescendo & Breath-Out Tail (drums drop, single long chord rings out into silence!)
+  - Bar 13..14 (35.45 - 40.91s): VACUUM SILENCE 1 (deliberate dramatic pause before axe split, rising glass/metal tension)
+  - Bar 15     (40.91 - 43.64s): BRIDGE 2 · 1-Bar Accelerating Drum Roll Build-Up -> EXPLODES ON BAR 16 BEAT 1!
+  - Bar 16..17 (43.64 - 49.09s): ACT 2b · Axe Split & Kindred Born Epic Half-Time Groove
+  - Bar 18     (49.09 - 51.82s): BRIDGE 3 · 【乐章呼吸停顿】Final Resolving Chord + 2.7s Warm Ring-Out + Campfire Crackles + 2-beat pickup!
+  - Bar 19..25 (51.82 - 70.91s): ACT 3a · Wilderness Sneaking Pizzicato Groove (starts cleanly on Bar 19 Beat 1!)
+  - Bar 26     (70.91 - 73.64s): BRIDGE 4 · 1-Bar Snare/Tom Ramp-Up Roll -> Slams seamlessly into Double-Time Chase on Bar 27 Beat 1!
+  - Bar 27..35 (73.64 - 98.18s): ACT 3b · 176 BPM Double-Time Chase War Drums (snapping fangs + rain run!)
+  - Bar 36..37 (98.18 - 103.64s): BRIDGE 5 · 【乐章呼吸停顿】Clean Slam-Stop on Bar 36 Beat 1 -> 5.4s Rain fading into Golden Harp Glissando Curtain Lift!
+  - Bar 38..43 (103.64 - 120.00s): ACT 4a · Royal Theater Grand Swing-Waltz (starts fresh on Bar 38 Beat 1 after curtain breath — 12-step triplet feel inside clean bars!)
+  - Bar 44     (120.00 - 122.73s): Applause & Waltz Crescendo Peak -> RAZOR-CUT ON BAR 45 BEAT 1!
+  - Bar 45..46 (122.73 - 128.18s): VACUUM SILENCE 2 (deliberate shock twist! Slow deep heartbeat only)
+  - Bar 47     (128.18 - 130.91s): BRIDGE 6 · Low Cello Swell Intake -> Explodes on Bar 48 Beat 1!
+  - Bar 48..50 (130.91 - 139.09s): ACT 4b · Haunting Symphonic Audience Lamb & Wolf Drop!
+  - Bar 51     (139.09 - 141.82s): BRIDGE 7 · Subtractive Outro (drums peel away, strings glide smoothly into Dawn!)
+  - Bar 52..54 (141.82 - 150.00s): ACT 4c · Warm Dawn Arpeggio -> Final Resonant Temple Bell!
+*/
+
+const CUES = [
+  { t0: barT(0),  t1: barT(1),  act:1, shot:'S01 · 深紫冷开场｜直接点名千珏', mood:'#6f56b0', style:'impact', kicker:'[0:00 重钟冷开场 · 紧接 88 BPM 律动]', text:'你有没有想过——', note:'0.45s 重钟砸下，第 1 小节直接切入暗黑童话拨弦律动', fx:'coldOpen' },
+  { t0: barT(1),  t1: barT(2),  act:1, shot:'S01 · 深紫冷开场｜直接点名千珏', mood:'#7c63c4', style:'impact', kicker:'[直接点名千珏 · 零出戏钩子]', text:'连死神千珏，也会怕孤单。', note:'同步踩重鼓落字 · D小调主旋律动机建立', fx:'hit' },
+  { t0: barT(2),  t1: barT(4),  act:1, shot:'S02 · 暖橘晚霞 → 褪成冷灰', mood:'#d98643', style:'normal', kicker:'[新增图10 · withered-hand-dog]', text:'很久很久以前，千珏还不是羊与狼，\n世上只有一个苍白的男人，留着漆黑长发。', note:'重鼓 + 脆木骨反拍稳步推进', fx:'wither' },
+  { t0: barT(4),  t1: barT(6),  act:1, shot:'S03 · 琥珀黄昏古街', mood:'#d48a3e', style:'gold', kicker:'[已有图 · village-houses · 三声关窗严格踩拍]', text:'他从不伤害谁，可无论走到哪座城，\n人们一见他的脸，就尖叫着把木窗“啪、啪、啪”全关死！', note:'木窗拟音严丝合缝卡在 88 BPM 重拍上', fx:'shutters' },
+  { t0: barT(6),  t1: barT(7),  act:1, shot:'S04 · 室内暖炉暗影 POV', mood:'#a3502b', style:'normal', kicker:'[新增图11 · window-peeking-eyes]', text:'漆黑门缝里，\n全是惊恐发抖的眼睛。', note:'室内木门拍合衔接光林', fx:'doorSlam' },
+  { t0: barT(7),  t1: barT(9),  act:1, shot:'S05 · 翡翠丁达尔光林', mood:'#358a76', style:'normal', kicker:'[已有图 · dark-forest]', text:'林子里的飞鸟与麋鹿在他靠近前惊恐逃散；\n连他低头看一眼冰湖——', note:'高频摇铃自然叠加进同一套律动，毫不生硬', fx:'birds' },
+  { t0: barT(9),  t1: barT(10), act:1, shot:'S06 · 冰蓝极寒镜湖', mood:'#6ba7c7', style:'impact', kicker:'[新增图12 · 过渡桥：冰晶高音提前铺入]', text:'湖面上的倒影，都裂成碎冰逃走了。\n他赢了世上每一场追逐，却从未有过一个朋友。', note:'本小节末尾提前铺入高音钢片琴，丝滑引出暴雪幕！', fx:'iceCrack' },
+
+  { t0: barT(10), t1: barT(12), act:2, shot:'S07 · 暴雪银白极昼', mood:'#c8dfe8', style:'normal', kicker:'[第二幕 · 叠加编曲丝滑接续 · 图13]', text:'百年过去，千年过去。暴雪越下越冷，\n空旷的世界里，连他自己的回声，都懒得再回应他。', note:'保留原底鼓律动只叠高音冰晶，听感浑然一体', fx:'wind' },
+  { t0: barT(12), t1: barT(13), act:2, shot:'S08 · 渐弱收束（过渡呼吸）', mood:'#4b6878', style:'whisper', kicker:'[🔗 过渡桥 1 · 鼓点收束 + 和弦延音自然滑入静默]', text:'他实在……太孤单了。', note:'绝不硬切！鼓点优雅收尾，长和弦带着混响自然淡进风雪真空', fx:'fadeToSilence' },
+  { t0: barT(13), t1: barT(15), act:2, shot:'S08 · 死寂曜石黑（真空蓄力）', mood:'#223f45', style:'whisper', kicker:'[★ 刻意真空留白 · 金属高频缓缓拉升 ★]', text:'于是，在一个没有月亮的夜晚，\n他拿起一把沉重的新月巨斧——', note:'极静中细微钟表滴答 + 高频嗡鸣拉升张力', fx:'carveSilence' },
+  { t0: barT(15), t1: barT(16), act:2, shot:'S09 · 纯黑悬斧（1 小节滚鼓爬坡！）', mood:'#9bd1cc', style:'impact', kicker:'[🔗 过渡桥 2 · 1 小节加速滚鼓 → 精准砸在 43.6s！]', text:'对准自己的正中央——', note:'十六分滚鼓一路狂飙爬坡，蓄满势能砸向劈裂点！', fx:'preSplitRise' },
+  { t0: barT(16), t1: barT(18), act:2, shot:'S10 · 象牙白劈裂 → 双生诞生！', mood:'#8fdcd3', style:'impact', kicker:'[★ Bar 16 第 1 拍精准劈裂！ · 图14 splitting-soul-burst]', text:'亲手把自己劈成了两半！\n雪白的羊灵，漆黑的狼灵——永猎双子，千珏就此诞生。', note:'劈裂核爆与史诗半拍新律动严丝合缝重合！', fx:'axeSplitNow' },
+  { t0: barT(18), t1: barT(19), act:2, shot:'S10 · 乐章呼吸收尾（停顿留白转场！）', mood:'#c79a63', style:'whisper', kicker:'[🔗 过渡桥 3 · 乐章休止停顿 + 篝火噼啪自然桥接下一幕！]', text:'只为了从此以后，他永远，都有一个朋友。', note:'乐章和弦温柔收尾、停顿呼吸 2 秒，伴着篝火声自然切入荒野故事！', fx:'chapterBreath1' },
+
+  { t0: barT(19), t1: barT(22), act:3, shot:'S11 · 荒野暗红篝火余烬', mood:'#b84028', style:'gold', kicker:'[第三幕 · 呼吸后整拍起拍：荒野悬疑拨弦 · 图15]', text:'可世人总以为，千珏只是吓唬孩子的旧传说。\n直到无星无月的那夜，荒野古冢旁，强盗屠尽了一个流浪戏班。', note:'呼吸停顿后经两拍引子起拍，丝滑自然毫不突兀！', fx:'fireCamp' },
+  { t0: barT(22), t1: barT(24), act:3, shot:'S12 · 暗影车底紧迫特写', mood:'#8f5938', style:'normal', kicker:'[新增图16 · magga-young-hiding]', text:'靠在台上演“死法”维生的戏班少女玛迦，\n躲在倾倒的戏车下捡回一命——', note:'跳动拨弦 + 钟表滴答，悬疑感层层推进', fx:'creak' },
+  { t0: barT(24), t1: barT(26), act:3, shot:'S13 · 古冢幽青迷雾降临', mood:'#459e96', style:'impact', kicker:'[新增图17 · kindred-mist-barrow · 真千珏降临！]', text:'却看见幽冷的迷雾里，一白一黑两道戴着面具的身影，\n正踩过尸体，直直朝她走了过来！', note:'低音贝斯加厚，迷雾风声无缝托底', fx:'mistReveal' },
+  { t0: barT(26), t1: barT(27), act:3, shot:'S14 · 1 小节战鼓爬坡（无缝提速！）', mood:'#7696a8', style:'normal', kicker:'[🔗 过渡桥 4 · 同一小节内鼓花滚奏无缝翻倍提速！]', text:'玛迦吓得魂飞魄散，竟用起戏台演技拼命拖延——', note:'不硬切！军鼓与通鼓滚奏 1 小节直接冲进双倍速追猎！', fx:'rampToChase' },
+  { t0: barT(27), t1: barT(29), act:3, shot:'S14 · 暗夜演戏张力（176 BPM 狂飙）', mood:'#7696a8', style:'normal', kicker:'[新增图18 · magga-acting-no-moon]', text:'“今晚没有月亮！没有月光，\n我临终最后一眼怎么能这么丑陋？”', note:'奔马低音 + 双倍战鼓与刚才的滚奏完美对接！', fx:'hit' },
+  { t0: barT(29), t1: barT(31), act:3, shot:'S15 · 幽灵青微光冷峻对峙', mood:'#8fdcd3', style:'whisper', kicker:'[已有图 · lamb-archer · 官方原台词]', text:'雪白的羊灵轻抚长弓，平静回答：\n“我们看得见月亮。它一直都在。”', note:'底鼓保持推进，上方飘起空灵冷峻的幽青泛音', fx:'lambCalm' },
+  { t0: barT(31), t1: barT(33), act:3, shot:'S16 · 暗红嗜血压迫极特写', mood:'#d93038', style:'crimson', kicker:'[新增图19 · wolf-snapping-fangs ★踩拍獠牙咬合★]', text:'黑狼歪过头，咔哒咔哒磕响獠牙大笑：\n“她在拖延时间！羊啊，咱们玩‘追着她咬成碎片’好不好？”', note:'双声道獠牙咔哒严卡节拍 + 重鼓压迫', fx:'wolfSnap' },
+  { t0: barT(33), t1: barT(36), act:3, shot:'S17 · 墨绿暴雨暗林狂奔', mood:'#2c6e59', style:'crimson', kicker:'[新增图20 · magga-fleeing-forest · 律动拉满]', text:'玛迦尖叫着掉头钻进暴雨黑林，\n抱着剧团留下的木面具发疯狂奔，一次都不敢回头！', note:'暴雨 + 疾跑重鼓推至第三幕最高潮', fx:'rainRun' },
+  { t0: barT(36), t1: barT(38), act:3, shot:'S18 · 暴雨收尾留白 → 金色竖琴滑音开幕！', mood:'#e5a94c', style:'gold', kicker:'[🔗 过渡桥 5 · 乐章停顿留白 5 秒：暴雨渐弱 → 竖琴滑音拉开大幕！]', text:'奇迹般地，千珏放她走了。\n因为她的死期未至，而双生死神，迷上了她的演技。', note:'战鼓在第 36 小节第一拍干净收束，停顿呼吸间雨声化作竖琴滑音，彻底消除圆舞曲割裂感！', fx:'rainToTheater' },
+
+  { t0: barT(38), t1: barT(41), act:4, shot:'S19 · 金碧辉煌王宫大剧院！', mood:'#f0be59', style:'gold', kicker:'[第四幕 · 停顿后丝滑起拍：华丽王宫圆舞曲 · 图21]', text:'从那晚起，玛迦戴着那副羊狼面具走遍王国剧院。\n她亲眼见过千珏——世上没人比她演得更像死神。', note:'经过 5 秒竖琴留白呼吸后，华丽圆舞曲自然响起，耳目一新毫无违和！', fx:'theaterGlow' },
+  { t0: barT(41), t1: barT(45), act:4, shot:'S20 · 聚光灯巅峰谢幕（★圆舞曲 + 掌声渐强推顶★）', mood:'#ffcf70', style:'gold', kicker:'[新增图22 · magga-old-masks-stage]', text:'几十年过去，少女熬成白发名伶。王宫大剧院里，\n连国王与王后都为她的谢幕起立鼓掌，欢呼震彻大厅！', note:'圆舞曲叠加雷鸣掌声层层渐强推向 Bar 45 临界点……', fx:'applausePeak' },
+  { t0: barT(45), t1: barT(47), act:4, shot:'S21 · 死寂冷青灰（★Bar 45 第 1 拍精准骤断！★）', mood:'#1e2b36', style:'whisper', kicker:'[★ 剧情惊悚骤停 · 掌声归零只留混响余震与慢心跳 ★]', text:'可玛迦突然听不见任何掌声了。\n她的胸口被一股尖锐的剧痛绞住，颤抖着抬起头望向观众席——', note:'精准卡在整小节第一拍骤断！自然混响尾音托住寂静', fx:'silenceDrop' },
+  { t0: barT(47), t1: barT(48), act:4, shot:'S21 · 弦乐倒吸蓄力（1 小节气口）', mood:'#3e6c73', style:'whisper', kicker:'[🔗 过渡桥 6 · 低音大提琴 1 小节吸气拉升 → 炸出反转画面！]', text:'望向台下黑压压的人群——', note:'大提琴渐强爬坡，把观众情绪托到最高点！', fx:'celloSwellIn' },
+  { t0: barT(48), t1: barT(51), act:4, shot:'S22 · 全片封神：满场羊与狼！', mood:'#8fdcd3', style:'impact', kicker:'[★ 新增图23 · 满场羊狼 + 史诗重鼓大提琴轰炸 ★]', text:'满场几百张起立鼓掌的脸，都不再是人类——\n要么是羊，要么是狼。千珏等了她一生，只为看她演完这场《完美的临终》。', note:'重鼓 + 恢弘弦乐 + 回归开头 D小调八音盒主题，首尾闭环！', fx:'audienceTwist' },
+  { t0: barT(51), t1: barT(53), act:4, shot:'S23 · 破晓暖金晨曦（减法优雅收尾）', mood:'#ebb967', style:'gold', kicker:'[🔗 过渡桥 7 · 鼓点悄然抽离，弦乐与竖琴丝滑融入晨光 · 图24]', text:'大幕落下，破晓晨光里，白羊与黑狼并肩走向下一个灵魂。\n“直至世间独剩千珏时，你会逃开我吗？”', note:'做减法自然收尾，情绪温暖宽广', fx:'dawnBloom' },
+  { t0: barT(53), t1: barT(55), act:4, shot:'S24 · 古卷曜石定格落幕', mood:'#efe6d5', style:'impact', kicker:'[官方《木秀于林》经典终句 · 古钟长鸣]', text:'“我永不逃你，亲爱的狼。”\n——《双生之灵 · 千珏》', note:'悠长空灵古钟在混响中缓缓消散 · 完美落幕', fx:'finalBell' }
+];
+
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+const overlay = document.getElementById('overlay');
+const playBtn = document.getElementById('playBtn');
+const muteBtn = document.getElementById('muteBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scrub = document.getElementById('scrub');
+const scrubFill = document.getElementById('scrubFill');
+const scrubThumb = document.getElementById('scrubThumb');
+const timecodeEl = document.getElementById('timecode');
+const shotTagEl = document.getElementById('shotTag');
+const moodDotEl = document.getElementById('moodDot');
+const sfxTagEl = document.getElementById('sfxTag');
+const bridgeBadgeEl = document.getElementById('bridgeBadge');
+const kickerEl = document.getElementById('kicker');
+const mainLineEl = document.getElementById('mainLine');
+const subNoteEl = document.getElementById('subNote');
+const actBtns = Array.from(document.querySelectorAll('.act-btn'));
+const ledKick = document.getElementById('ledKick');
+const ledPerc = document.getElementById('ledPerc');
+const ledPluck = document.getElementById('ledPluck');
+const ledBass = document.getElementById('ledBass');
+
+let playing = false;
+let muted = false;
+let curTime = 0;
+let lastPerf = 0;
+let lastCueIdx = -1;
+let lastStepIdx = -1;
+let flashAlpha = 0;
+let flashColor = '#ffffff';
+let shakeAmp = 0;
+let kickBounce = 0;
+let percPulse = 0;
+let pluckPulse = 0;
+let bassPulse = 0;
+let activeNodes = [];
+
+const particles = Array.from({ length: 60 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  vx: (Math.random() - 0.5) * 0.14,
+  vy: 0.05 + Math.random() * 0.16,
+  r: 1 + Math.random() * 2.4,
+  a: 0.28 + Math.random() * 0.65
+}));
+
+// ---- PRO BAR-ALIGNED CINEMA AUDIO ENGINE WITH STEREO REVERB GLUE ----
+let actx = null;
+let masterGain = null;
+let comp = null;
+let reverbSend = null;
+let noiseBuf = null;
+
+function initAudio() {
+  if (actx) {
+    if (actx.state === 'suspended') actx.resume();
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  actx = new AC();
+  comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.knee.value = 18;
+  comp.ratio.value = 4.5;
+  comp.attack.value = 0.005;
+  comp.release.value = 0.18;
+
+  masterGain = actx.createGain();
+  masterGain.gain.value = muted ? 0 : 0.92;
+  comp.connect(masterGain);
+  masterGain.connect(actx.destination);
+
+  // Algorithmic Stereo Room Reverb Glue (ConvolverNode with smooth dark hall IR!)
+  const irLen = Math.floor(actx.sampleRate * 2.1);
+  const irBuf = actx.createBuffer(2, irLen, actx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = irBuf.getChannelData(ch);
+    for (let i = 0; i < irLen; i++) {
+      const env = Math.pow(1 - i / irLen, 3.2);
+      data[i] = (Math.random() * 2 - 1) * env * 0.45;
+    }
+  }
+  const convolver = actx.createConvolver();
+  convolver.buffer = irBuf;
+  const revFilt = actx.createBiquadFilter();
+  revFilt.type = 'lowpass';
+  revFilt.frequency.value = 2600;
+  reverbSend = actx.createGain();
+  reverbSend.gain.value = 0.34;
+  reverbSend.connect(convolver);
+  convolver.connect(revFilt);
+  revFilt.connect(comp);
+
+  const len = actx.sampleRate * 3;
+  noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+}
+
+function stopActiveLongNodes() {
+  activeNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  activeNodes = [];
+}
+
+function m2f(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+function route(node, pan=0, wet=0.25) {
+  if (actx.createStereoPanner) {
+    const p = actx.createStereoPanner();
+    p.pan.value = pan;
+    node.connect(p);
+    p.connect(comp);
+    if (wet > 0 && reverbSend) {
+      const wg = actx.createGain();
+      wg.gain.value = wet;
+      p.connect(wg);
+      wg.connect(reverbSend);
+    }
+  } else {
+    node.connect(comp);
+    if (wet > 0 && reverbSend) node.connect(reverbSend);
+  }
+}
+
+function trigKick(vel=1.0) {
+  if (!actx || muted) return;
+  const now = actx.currentTime;
+  const osc = actx.createOscillator();
+  const g = actx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(142, now);
+  osc.frequency.exponentialRampToValueAtTime(42, now + 0.085);
+  osc.frequency.exponentialRampToValueAtTime(30, now + 0.24);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.52 * vel, now + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+  osc.connect(g); route(g, 0, 0.14);
+  osc.start(now); osc.stop(now + 0.29);
+
+  const click = actx.createOscillator();
+  const cg = actx.createGain();
+  click.type = 'triangle';
+  click.frequency.setValueAtTime(400, now);
+  click.frequency.exponentialRampToValueAtTime(90, now + 0.025);
+  cg.gain.setValueAtTime(0.2 * vel, now);
+  cg.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+  click.connect(cg); route(cg, 0, 0.05);
+  click.start(now); click.stop(now + 0.035);
+  kickBounce = Math.max(kickBounce, vel);
+}
+
+function trigSnap(vel=0.8, pan=0, bright=1.0) {
+  if (!actx || muted || !noiseBuf) return;
+  const now = actx.currentTime;
+  const src = actx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = actx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.setValueAtTime(2200 * bright, now);
+  f.Q.value = 1.9;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.28 * vel, now + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  src.connect(f); f.connect(g); route(g, pan, 0.32);
+  src.start(now); src.stop(now + 0.13);
+
+  const body = actx.createOscillator();
+  const bg = actx.createGain();
+  body.type = 'triangle';
+  body.frequency.setValueAtTime(340 * bright, now);
+  body.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+  bg.gain.setValueAtTime(0.18 * vel, now);
+  bg.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+  body.connect(bg); route(bg, pan, 0.22);
+  body.start(now); body.stop(now + 0.06);
+  percPulse = Math.max(percPulse, vel);
+}
+
+function trigTick(vel=0.45, pan=0.2, high=false) {
+  if (!actx || muted || !noiseBuf) return;
+  const now = actx.currentTime;
+  const src = actx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = actx.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.setValueAtTime(high ? 6800 : 4800, now);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.14 * vel, now + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+  src.connect(f); f.connect(g); route(g, pan, 0.18);
+  src.start(now); src.stop(now + 0.055);
+  percPulse = Math.max(percPulse, vel * 0.6);
+}
+
+function trigPluck(midi, vel=0.75, dur=0.4, pan=0, mode='harp') {
+  if (!actx || muted) return;
+  const now = actx.currentTime;
+  const freq = m2f(midi);
+  const osc1 = actx.createOscillator();
+  const osc2 = actx.createOscillator();
+  osc1.type = mode === 'harpsi' ? 'sawtooth' : mode === 'celesta' ? 'sine' : 'triangle';
+  osc2.type = mode === 'celesta' ? 'triangle' : 'sawtooth';
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.frequency.setValueAtTime(freq * (mode === 'celesta' ? 2 : 1.003), now);
+
+  const filt = actx.createBiquadFilter();
+  filt.type = 'lowpass';
+  const startCut = mode === 'harpsi' ? 4200 : mode === 'celesta' ? 6000 : 3000;
+  filt.frequency.setValueAtTime(startCut, now);
+  filt.frequency.exponentialRampToValueAtTime(mode === 'celesta' ? 1400 : 480, now + dur);
+  filt.Q.value = mode === 'harpsi' ? 2.8 : 1.3;
+
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.22 * vel, now + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  osc1.connect(filt); osc2.connect(filt); filt.connect(g);
+  route(g, pan, mode === 'celesta' ? 0.6 : 0.42);
+  osc1.start(now); osc2.start(now);
+  osc1.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
+  pluckPulse = Math.max(pluckPulse, vel);
+}
+
+function trigBass(midi, vel=0.8, dur=0.6) {
+  if (!actx || muted) return;
+  const now = actx.currentTime;
+  const freq = m2f(midi);
+  const osc = actx.createOscillator();
+  const sub = actx.createOscillator();
+  osc.type = 'sawtooth'; sub.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  sub.frequency.setValueAtTime(freq * 0.5, now);
+
+  const filt = actx.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.setValueAtTime(500, now);
+  filt.frequency.exponentialRampToValueAtTime(135, now + dur);
+
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.24 * vel, now + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  osc.connect(filt); filt.connect(g); sub.connect(g);
+  route(g, 0, 0.16);
+  osc.start(now); sub.start(now);
+  osc.stop(now + dur + 0.05); sub.stop(now + dur + 0.05);
+  bassPulse = Math.max(bassPulse, vel);
+}
+
+function playTone(freq, dur, type='sine', gain=0.18, endFreq=null, delay=0, pan=0, wet=0.45, track=false) {
+  if (!actx || muted) return;
+  const now = actx.currentTime + delay;
+  const osc = actx.createOscillator();
+  const g = actx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(18, endFreq), now + dur);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(gain, now + Math.min(0.08, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g); route(g, pan, wet);
+  osc.start(now); osc.stop(now + dur + 0.04);
+  if (track) activeNodes.push(osc);
+}
+
+function playNoise(dur, filterFreq, q=1.5, gain=0.2, filterType='bandpass', delay=0, pan=0, wet=0.25, track=false) {
+  if (!actx || muted || !noiseBuf) return;
+  const now = actx.currentTime + delay;
+  const src = actx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = dur > 2.8;
+  const filt = actx.createBiquadFilter();
+  filt.type = filterType;
+  filt.frequency.setValueAtTime(filterFreq, now);
+  filt.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(gain, now + Math.min(0.08, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(filt); filt.connect(g); route(g, pan, wet);
+  src.start(now); src.stop(now + dur + 0.04);
+  if (track) activeNodes.push(src);
+}
+
+// Unified D-minor Kindred DNA chords
+const CHORDS = [
+  { root: 38, arp: [62, 65, 69, 74, 72, 69, 65, 69] }, // Dm
+  { root: 34, arp: [58, 62, 65, 70, 69, 65, 62, 65] }, // Bb
+  { root: 43, arp: [67, 70, 74, 77, 74, 70, 67, 70] }, // Gm
+  { root: 45, arp: [61, 64, 69, 73, 72, 69, 64, 61] }  // A7
+];
+
+// ---- STRICT BAR-ALIGNED SEQUENCER WITH SEAMLESS MUSICAL BRIDGES ----
+function runSequencerStep(step) {
+  const bar = Math.floor(step / 16);
+  const s = step % 16;
+  if (bar >= 55) return;
+  const ch = CHORDS[bar % 4];
+
+  // Bar 0 steps 0..3: 0.68s Cold-Open bell breath -> groove launches smoothly on Bar 0 Beat 2 (step 4)!
+  if (bar === 0 && s < 4) return;
+
+  // === ACT 1 & ACT 2a (Bar 0..11): HYPNOTIC DARK FABLE GROOVE ===
+  if (bar <= 11) {
+    const isBlizzard = bar >= 10;
+    const isForest = bar >= 7 && bar <= 9;
+    const isTurnaround = bar === 9 && s >= 12; // Bridge shimmer into Blizzard!
+
+    if (s === 0 || s === 8) trigKick(0.92);
+    else if (s === 3 || s === 10) trigKick(0.58);
+
+    if (s === 4 || s === 12) trigSnap(0.82, s === 4 ? -0.25 : 0.25, isBlizzard ? 1.32 : 1.0);
+    if (s === 14) trigSnap(0.36, 0.4, 1.38);
+    if (isForest || isBlizzard || s % 2 === 0) {
+      trigTick(s % 2 === 1 ? 0.38 : 0.58, (s % 4 < 2 ? -0.35 : 0.35), s % 4 === 2);
+    }
+    if (s % 2 === 0) {
+      const note = ch.arp[(s / 2) % 8];
+      trigPluck(note, s % 4 === 0 ? 0.82 : 0.55, 0.36, (s % 4 === 0 ? -0.35 : 0.35), 'harp');
+      if (isBlizzard || isTurnaround) {
+        trigPluck(note + 12, isTurnaround ? 0.45 : 0.62, 0.52, (s % 4 === 0 ? 0.45 : -0.45), 'celesta');
+      }
+    }
+    if (s === 0) trigBass(ch.root, 0.88, 0.72);
+    if (s === 10) trigBass(ch.root + 7, 0.56, 0.38);
+    return;
+  }
+
+  // === BRIDGE 1 (Bar 12): GRACEFUL DECRESCENDO BREATH INTO SILENCE ===
+  if (bar === 12) {
+    if (s === 0) {
+      trigKick(0.7);
+      trigBass(38, 0.85, 2.2); // Long warm Dm resolve ringing into reverb!
+      trigPluck(62, 0.78, 1.6, -0.3, 'harp');
+      trigPluck(69, 0.68, 1.8, 0.3, 'celesta');
+    }
+    if (s === 4) trigPluck(65, 0.48, 1.4, -0.2, 'harp');
+    if (s === 8) trigPluck(74, 0.35, 1.5, 0.2, 'celesta');
+    // Steps 9..15: pure reverb tail fading naturally into vacuum silence!
+    return;
+  }
+
+  // === VACUUM SILENCE 1 (Bar 13..14): DELIBERATE DRAMATIC PAUSE ===
+  if (bar === 13 || bar === 14) {
+    if (s === 0 || s === 8) trigTick(0.22, 0, true);
+    return;
+  }
+
+  // === BRIDGE 2 (Bar 15): 1-BAR ACCELERATING ROLL BUILD-UP TO AXE SPLIT ===
+  if (bar === 15) {
+    const accel = s / 15;
+    if (s % (s >= 8 ? 1 : 2) === 0) {
+      trigKick(0.42 + accel * 0.62);
+      trigSnap(0.28 + accel * 0.55, (s % 2 ? 0.4 : -0.4), 1.1 + accel * 0.5);
+    }
+    return;
+  }
+
+  // === ACT 2b (Bar 16..17): AXE SPLIT & KINDRED BORN EPIC GROOVE ===
+  if (bar === 16 || bar === 17) {
+    if (s === 0 || s === 6 || s === 10) trigKick(0.98);
+    if (s === 8) trigSnap(0.9, 0, 0.88);
+    if (s % 2 === 0) {
+      const note = ch.arp[(s / 2) % 8];
+      trigPluck(note, 0.8, 0.5, -0.55, 'harp');
+      trigPluck(note + 12, 0.54, 0.58, 0.55, 'celesta');
+    }
+    if (s === 0) trigBass(ch.root, 0.96, 0.95);
+    return;
+  }
+
+  // === BRIDGE 3 (Bar 18): ★ CHAPTER BREATH PAUSE (停一会再接下一段！) ===
+  if (bar === 18) {
+    if (s === 0) {
+      // Final resolving Dm chord rings gently into campfire crackles
+      trigBass(38, 0.78, 2.0);
+      trigPluck(62, 0.75, 1.8, -0.4, 'harp');
+      trigPluck(69, 0.65, 1.9, 0.4, 'celesta');
+    }
+    // 1.7 seconds of calm breathing space (steps 1..13) with warm campfire ambience!
+    // Clean 2-step pickup on steps 14-15 to gracefully launch Act 3 on Bar 19 Beat 1!
+    if (s === 14) trigTick(0.45, -0.35, true);
+    if (s === 15) trigSnap(0.55, 0.35, 1.25);
+    return;
+  }
+
+  // === ACT 3a (Bar 19..25): WILDERNESS SNEAKING PIZZICATO GROOVE ===
+  if (bar >= 19 && bar <= 25) {
+    if (s === 0 || s === 7 || s === 10) trigKick(0.85);
+    if (s === 4 || s === 12) trigSnap(0.72, s === 4 ? -0.38 : 0.38, 1.2);
+    if (s % 2 === 1) trigTick(0.52, (s % 4 === 1 ? -0.45 : 0.45), true);
+    const sneakSeq = [0, 3, 6, 8, 11, 14];
+    if (sneakSeq.includes(s)) {
+      const idx = sneakSeq.indexOf(s);
+      trigPluck(ch.arp[idx % 8] - 12, 0.82, 0.22, (idx % 2 ? 0.35 : -0.35), 'harpsi');
+    }
+    if (s === 0 || s === 8) trigBass(ch.root, 0.82, 0.38);
+    return;
+  }
+
+  // === BRIDGE 4 (Bar 26): 1-BAR SEAMLESS SNARE/TOM RAMP-UP INTO DOUBLE-TIME CHASE! ===
+  if (bar === 26) {
+    const p = s / 15;
+    if (s % 4 === 0 || (s >= 8 && s % 2 === 0)) trigKick(0.75 + p * 0.3);
+    if (s >= 8) trigSnap(0.4 + p * 0.65, (s % 2 ? 0.4 : -0.4), 1.0 + p * 0.45);
+    if (s % 2 === 0) trigPluck(ch.arp[(s / 2) % 8], 0.72 + p * 0.2, 0.22, (s % 4 === 0 ? -0.4 : 0.4), 'harpsi');
+    if (s === 0 || s === 8) trigBass(ch.root, 0.9, 0.45);
+    return;
+  }
+
+  // === ACT 3b (Bar 27..35): 176 BPM DOUBLE-TIME CHASE WAR DRUMS ===
+  if (bar >= 27 && bar <= 35) {
+    if (s % 4 === 0) trigKick(1.04);
+    else if (s === 3 || s === 6 || s === 11 || s === 14) trigKick(0.72);
+    if (s === 2 || s === 6 || s === 10 || s === 14) trigSnap(0.9, (s % 4 === 2 ? -0.35 : 0.35), 1.22);
+    trigTick(s % 2 === 0 ? 0.68 : 0.38, (s % 2 ? 0.45 : -0.45), s % 4 === 0);
+    if (s % 2 === 0 || s === 15) {
+      trigPluck(ch.arp[s % 8], 0.84, 0.18, (s % 4 < 2 ? -0.42 : 0.42), 'harpsi');
+    }
+    if (s % 4 === 0) trigBass(ch.root + (s === 8 ? 3 : 0), 0.92, 0.26);
+    return;
+  }
+
+  // === BRIDGE 5 (Bar 36..37): ★ CHAPTER BREATH PAUSE (5.4s Rain -> Golden Harp Curtain Lift!) ===
+  if (bar === 36) {
+    if (s === 0) {
+      // Clean decisive final slam on Bar 36 Beat 1 — drums stop completely so ear resets!
+      trigKick(1.1);
+      trigSnap(0.95, 0, 0.95);
+      trigBass(38, 0.95, 1.8);
+    }
+    return; // Bar 36 remaining 2.5s = rain gently clearing out!
+  }
+  if (bar === 37) {
+    // Rising Golden Harp Glissando (D minor -> major sparkle!) lifting the royal theater curtain!
+    const gliss = [50, 53, 57, 62, 65, 69, 72, 74, 77, 81, 86];
+    if (s >= 4 && s - 4 < gliss.length) {
+      const n = gliss[s - 4];
+      const pan = -0.6 + ((s - 4) / gliss.length) * 1.2;
+      trigPluck(n, 0.62, 0.95, pan, s > 10 ? 'celesta' : 'harp');
+    }
+    return;
+  }
+
+  // === ACT 4a (Bar 38..44): OPULENT ROYAL THEATER GRAND DANCE (Zero Rhythm Clash!) ===
+  // Uses a clean 16-step royal theatrical dance groove (stately oom-pah-pah-pah baroque bounce)
+  // so it stays 100% locked to the 88 BPM grid and NEVER stumbles!
+  if (bar >= 38 && bar <= 44) {
+    const royalChords = [
+      { root: 38, notes: [62, 65, 69] }, // Dm
+      { root: 43, notes: [67, 70, 74] }, // Gm
+      { root: 34, notes: [62, 65, 70] }, // Bb
+      { root: 45, notes: [61, 64, 69] }  // A7
+    ];
+    const rc = royalChords[(bar - 38) % 4];
+    const build = bar === 44 ? 1.15 : 1.0;
+
+    if (s === 0 || s === 8) {
+      trigKick(0.82 * build);
+      trigBass(rc.root, 0.88 * build, 0.6);
+      trigPluck(rc.notes[0] + 12, 0.72 * build, 0.45, 0, 'harpsi');
+    }
+    if (s === 4 || s === 12) {
+      trigSnap(0.62 * build, s === 4 ? -0.35 : 0.35, 1.38);
+      rc.notes.forEach((n, i) => trigPluck(n, 0.56 * build, 0.3, (i - 1) * 0.42, 'harpsi'));
+    }
+    if (s === 6 || s === 14) {
+      trigTick(0.45 * build, s === 6 ? -0.35 : 0.35, true);
+      trigPluck(rc.notes[2] + 12, 0.54 * build, 0.34, s === 6 ? -0.5 : 0.5, 'celesta');
+    }
+    if (s === 2 || s === 10) {
+      trigPluck(rc.notes[1] + 12, 0.42 * build, 0.28, s === 2 ? 0.35 : -0.35, 'harp');
+    }
+    return;
+  }
+
+  // === VACUUM SILENCE 2 (Bar 45..46): DELIBERATE SHOCK CUT — SLOW HEARTBEAT ONLY ===
+  if (bar === 45 || bar === 46) {
+    if (s === 0) trigKick(1.05);
+    if (s === 2) trigKick(0.65);
+    return;
+  }
+
+  // === BRIDGE 6 (Bar 47): 1-BAR CELLO INTAKE SWELL -> EXPLODES ON BAR 48 BEAT 1 ===
+  if (bar === 47) {
+    if (s === 0) trigKick(0.75);
+    if (s === 8) trigKick(0.85);
+    if (s === 12 || s === 14) trigKick(0.95);
+    return;
+  }
+
+  // === ACT 4b (Bar 48..50): AUDIENCE LAMB & WOLF SYMPHONIC DROP (RETURNS TO MAIN MOTIF!) ===
+  if (bar >= 48 && bar <= 50) {
+    if (s === 0 || s === 6 || s === 8 || s === 14) trigKick(1.06);
+    if (s === 4 || s === 12) trigSnap(0.9, 0, 0.9);
+    if (s % 2 === 0) {
+      trigTick(0.5, s % 4 === 0 ? -0.4 : 0.4, true);
+      trigPluck(ch.arp[(s / 2) % 8] + 12, 0.82, 0.55, (s % 4 === 0 ? -0.5 : 0.5), 'celesta');
+    }
+    if (s === 0 || s === 8) trigBass(ch.root, 1.0, 0.8);
+    return;
+  }
+
+  // === BRIDGE 7 (Bar 51): SUBTRACTIVE OUTRO (DRUMS PEEL AWAY -> WARM DAWN) ===
+  if (bar === 51) {
+    if (s === 0) { trigKick(0.65); trigBass(34, 0.8, 1.4); }
+    if (s % 2 === 0) {
+      const dawnNotes = [62, 65, 69, 74, 77, 74, 69, 65];
+      trigPluck(dawnNotes[(s / 2) % 8], 0.68, 0.72, (s % 4 === 0 ? -0.4 : 0.4), 'harp');
+    }
+    return;
+  }
+
+  // === ACT 4c (Bar 52..53): WARM POETIC DAWN ARPEGGIO -> TEMPLE BELL ===
+  if (bar === 52) {
+    if (s % 4 === 0) {
+      const notes = [62, 65, 69, 74];
+      trigPluck(notes[(s / 4) % 4], 0.58, 1.1, (s % 8 === 0 ? -0.35 : 0.35), 'harp');
+    }
+    if (s === 0) trigBass(38, 0.6, 2.2);
+  }
+}
+
+// ---- ONE-SHOT CINEMATIC FOLEY & BRIDGE FX ----
+function triggerCueFX(fx) {
+  if (fx !== 'applausePeak') stopActiveLongNodes();
+  switch (fx) {
+    case 'coldOpen':
+      playNoise(0.42, 760, 1.2, 0.24, 'bandpass', 0, 0, 0.35);
+      playTone(180, 0.4, 'sawtooth', 0.09, 660, 0, 0, 0.3);
+      playTone(110, 1.3, 'sine', 0.42, 34, 0.4, 0, 0.4);
+      playTone(440, 1.5, 'triangle', 0.14, 434, 0.4, 0, 0.6);
+      setTimeout(() => { flashAlpha = 0.72; flashColor = '#c2f0ea'; shakeAmp = 10; }, 400);
+      break;
+    case 'hit': shakeAmp = 5; break;
+    case 'wither': playNoise(0.55, 2400, 2.2, 0.16, 'bandpass', 0.1, -0.45, 0.3); break;
+    case 'shutters':
+      [-0.7, 0, 0.7].forEach((pan, i) => {
+        const d = i * (STEP_DUR * 4);
+        playNoise(0.12, 950 + i * 200, 2.6, 0.42, 'bandpass', d, pan, 0.35);
+        playTone(155 - i * 12, 0.12, 'square', 0.14, 52, d, pan, 0.25);
+        setTimeout(() => { if (playing) shakeAmp = 7; }, d * 1000);
+      });
+      break;
+    case 'doorSlam':
+      playNoise(0.24, 420, 1.2, 0.44, 'lowpass', 0.05, 0, 0.4);
+      shakeAmp = 8;
+      break;
+    case 'birds':
+      for (let i = 0; i < 6; i++) playNoise(0.15, 1500 + i * 260, 1.8, 0.15, 'bandpass', i * 0.1, -0.8 + i * 0.32, 0.35);
+      break;
+    case 'iceCrack':
+      playNoise(0.28, 4400, 3.5, 0.32, 'highpass', 0.1, 0, 0.45);
+      playTone(1950, 0.24, 'triangle', 0.15, 620, 0.12, 0, 0.5);
+      flashAlpha = 0.48; flashColor = '#b8ebff'; shakeAmp = 7;
+      break;
+    case 'wind':
+      playNoise(2.8, 560, 2.0, 0.16, 'bandpass', 0, 0, 0.4);
+      break;
+    case 'fadeToSilence':
+      playNoise(2.4, 480, 1.8, 0.14, 'bandpass', 0.2, 0, 0.55);
+      break;
+    case 'carveSilence':
+      playTone(185, 5.2, 'sine', 0.1, 880, 0.4, 0, 0.5, true);
+      break;
+    case 'preSplitRise':
+      playNoise(2.65, 1400, 1.2, 0.22, 'bandpass', 0, 0, 0.4, true);
+      playTone(220, 2.65, 'sawtooth', 0.09, 880, 0, 0, 0.35, true);
+      break;
+    case 'axeSplitNow':
+      playNoise(0.45, 3400, 1.0, 0.48, 'highpass', 0, 0, 0.55);
+      playNoise(0.75, 320, 0.8, 0.54, 'lowpass', 0, 0, 0.45);
+      playTone(128, 1.5, 'sine', 0.55, 28, 0, 0, 0.35);
+      flashAlpha = 0.96; flashColor = '#fff9ee'; shakeAmp = 18;
+      break;
+    case 'chapterBreath1':
+      // Warm campfire crackles gently bridging Act 2 -> Act 3 during the 2.7s pause!
+      playNoise(2.6, 1100, 1.1, 0.14, 'bandpass', 0.2, -0.2, 0.4, true);
+      for (let i = 0; i < 6; i++) {
+        playNoise(0.03, 3800 + Math.random() * 2000, 3.0, 0.11, 'bandpass', 0.5 + i * 0.35, (Math.random() - 0.5), 0.3);
+      }
+      break;
+    case 'fireCamp':
+      playNoise(2.4, 920, 1.2, 0.14, 'bandpass', 0, 0, 0.35);
+      flashAlpha = 0.28; flashColor = '#ff7235';
+      break;
+    case 'mistReveal':
+      playNoise(1.6, 1200, 2.2, 0.16, 'bandpass', 0, 0, 0.5);
+      flashAlpha = 0.42; flashColor = '#8fdcd3'; shakeAmp = 6;
+      break;
+    case 'rampToChase':
+      playNoise(2.6, 1800, 1.5, 0.18, 'bandpass', 0, 0, 0.35, true);
+      break;
+    case 'lambCalm':
+      [587.33, 659.25, 880].forEach((f, i) => playTone(f, 1.6, 'sine', 0.09, null, i * 0.2, -0.45, 0.65));
+      break;
+    case 'wolfSnap':
+      [0, STEP_DUR * 2].forEach((d, i) => {
+        playNoise(0.08, 3600, 3.0, 0.44, 'bandpass', d, i ? 0.6 : -0.6, 0.35);
+        playTone(440, 0.07, 'square', 0.18, 90, d, i ? 0.6 : -0.6, 0.25);
+        setTimeout(() => { if (playing) { flashAlpha = 0.45; flashColor = '#ff4a4a'; shakeAmp = 14; } }, d * 1000);
+      });
+      playTone(115, 1.1, 'sawtooth', 0.2, 46, 0.45, 0.35, 0.4);
+      break;
+    case 'rainRun':
+      playNoise(7.8, 2200, 0.7, 0.15, 'bandpass', 0, 0, 0.35, true);
+      break;
+    case 'rainToTheater':
+      // Rain fades smoothly down over 2.5s, then golden velvet curtain whoosh!
+      playNoise(2.6, 1900, 0.8, 0.14, 'bandpass', 0, 0, 0.45, true);
+      playNoise(2.2, 1100, 1.4, 0.16, 'bandpass', 2.8, 0, 0.55, true);
+      setTimeout(() => { if (playing) { flashAlpha = 0.42; flashColor = '#ffdf9e'; } }, 2800);
+      break;
+    case 'applausePeak':
+      playNoise(10.8, 1350, 0.75, 0.22, 'bandpass', 0, -0.35, 0.4, true);
+      playNoise(10.8, 2200, 0.85, 0.16, 'bandpass', 0.15, 0.35, 0.4, true);
+      for (let i = 0; i < 32; i++) {
+        playNoise(0.055, 1600 + Math.random() * 1400, 1.8, 0.12, 'bandpass', i * 0.32, (Math.random() - 0.5) * 1.4, 0.35, true);
+      }
+      break;
+    case 'silenceDrop':
+      stopActiveLongNodes();
+      flashAlpha = 0.28; flashColor = '#8fdcd3';
+      break;
+    case 'celloSwellIn':
+      playTone(73.42, 2.7, 'sawtooth', 0.11, 146.83, 0, 0, 0.6, true);
+      playTone(146.83, 2.7, 'triangle', 0.1, 220.0, 0.1, 0, 0.6, true);
+      break;
+    case 'audienceTwist':
+      [110.0, 146.83, 220.0, 329.63, 659.25].forEach((f, i) => {
+        playTone(f, 5.8, i < 2 ? 'sawtooth' : 'triangle', i < 2 ? 0.08 : 0.1, null, i * 0.06, (i - 2) * 0.28, 0.65);
+      });
+      flashAlpha = 0.76; flashColor = '#c2f7f0'; shakeAmp = 12;
+      break;
+    case 'dawnBloom':
+      [233.08, 293.66, 349.23, 440.0, 587.33].forEach((f, i) => {
+        playTone(f, 5.5, 'sine', 0.09, null, i * 0.14, (i - 2) * 0.22, 0.65);
+      });
+      flashAlpha = 0.34; flashColor = '#ffdf9e';
+      break;
+    case 'finalBell':
+      playTone(293.66, 5.6, 'sine', 0.22, 291, 0, 0, 0.7);
+      playTone(587.33, 4.6, 'triangle', 0.11, 585, 0, 0, 0.7);
+      playTone(880.0, 3.2, 'sine', 0.06, null, 0.05, 0, 0.7);
+      break;
+  }
+}
+
+function getCueIndex(t) {
+  for (let i = CUES.length - 1; i >= 0; i--) if (t >= CUES[i].t0) return i;
+  return 0;
+}
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function getBridgeText(bar) {
+  if (bar === 9)  return '🔗 过门：高音冰晶提前铺入，丝滑引出暴雪';
+  if (bar === 12) return '🔗 过门 1：鼓点渐弱收束 → 和弦延音滑入真空';
+  if (bar === 15) return '🔗 过门 2：1 小节加速滚鼓爬坡 → 精准砸在劈裂点';
+  if (bar === 18) return '🔗 过门 3：乐章停顿呼吸 2.7s + 篝火声桥接荒野';
+  if (bar === 26) return '🔗 过门 4：1 小节战鼓滚奏爬坡 → 无缝提速追猎';
+  if (bar === 36 || bar === 37) return '🔗 过门 5：乐章停顿留白 5.4s（暴雨渐弱 → 金色竖琴滑音开幕）';
+  if (bar === 47) return '🔗 过门 6：大提琴 1 小节倒吸拉升 → 炸出满场羊狼';
+  if (bar === 51) return '🔗 过门 7：鼓点做减法抽离 → 丝滑融入破晓晨曦';
+  return '';
+}
+
+function getGrooveLabel(bar) {
+  if (bar === 13 || bar === 14 || bar === 45 || bar === 46) return '🔇 真空死寂反差';
+  if (bar === 12 || bar === 18 || bar === 36 || bar === 37) return '🌊 乐章呼吸停顿桥接';
+  if (bar === 15 || bar === 26 || bar === 47) return '⚡ 1小节过门爬坡';
+  if (bar === 16 || bar === 17) return '✨ 双生史诗律动';
+  if (bar >= 19 && bar <= 25) return '🎭 荒野潜行拨弦';
+  if (bar >= 27 && bar <= 35) return '🔥 176 BPM 狂飙战鼓';
+  if (bar >= 38 && bar <= 44) return '👑 华丽王宫大剧院舞曲';
+  if (bar >= 48 && bar <= 50) return '😱 封神交响重击';
+  if (bar >= 51) return '🌅 破晓温暖收尾';
+  return '🎧 88 BPM 暗黑童话律动';
+}
+
+function updateUI(t) {
+  const idx = getCueIndex(t);
+  const c = CUES[idx];
+  const bar = Math.floor(t / BAR_DUR);
+  const pct = Math.min(100, Math.max(0, (t / DURATION) * 100));
+  scrubFill.style.width = pct + '%';
+  scrubThumb.style.left = pct + '%';
+  timecodeEl.textContent = `${fmt(t)} / 02:30`;
+  sfxTagEl.textContent = getGrooveLabel(bar);
+
+  const bText = getBridgeText(bar);
+  if (bText) {
+    bridgeBadgeEl.textContent = bText;
+    bridgeBadgeEl.classList.add('show');
+  } else {
+    bridgeBadgeEl.classList.remove('show');
+  }
+
+  ledKick.classList.toggle('on', kickBounce > 0.25);
+  ledPerc.classList.toggle('on', percPulse > 0.2);
+  ledPluck.classList.toggle('on', pluckPulse > 0.2);
+  ledBass.classList.toggle('on', bassPulse > 0.2);
+
+  const scale = 1 + kickBounce * 0.032;
+  mainLineEl.style.transform = `scale(${scale.toFixed(4)})`;
+
+  if (idx !== lastCueIdx) {
+    lastCueIdx = idx;
+    shotTagEl.textContent = c.shot;
+    moodDotEl.style.background = c.mood;
+    moodDotEl.style.color = c.mood;
+    kickerEl.textContent = c.kicker;
+    mainLineEl.innerText = c.text;
+    mainLineEl.className = 'main-line ' + (c.style === 'normal' ? '' : c.style);
+    subNoteEl.textContent = c.note;
+    if (playing) triggerCueFX(c.fx);
+  }
+}
+
+function renderCanvas(t, dt) {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (canvas.width !== w * devicePixelRatio || canvas.height !== h * devicePixelRatio) {
+    canvas.width = w * devicePixelRatio;
+    canvas.height = h * devicePixelRatio;
+  }
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+  kickBounce *= Math.pow(0.004, dt);
+  percPulse *= Math.pow(0.002, dt);
+  pluckPulse *= Math.pow(0.006, dt);
+  bassPulse *= Math.pow(0.015, dt);
+
+  const bar = Math.floor(t / BAR_DUR);
+  const c = CUES[getCueIndex(t)];
+  const isVacuum = (bar === 13 || bar === 14 || bar === 45 || bar === 46);
+  const isChase = (bar >= 27 && bar <= 35);
+  const isRoyal = (bar >= 38 && bar <= 44);
+
+  let sx = 0, sy = 0;
+  if (shakeAmp > 0.2) {
+    sx = (Math.random() - 0.5) * shakeAmp;
+    sy = (Math.random() - 0.5) * shakeAmp;
+    shakeAmp *= Math.pow(0.06, dt);
+  } else shakeAmp = 0;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  ctx.fillStyle = '#040308';
+  ctx.fillRect(-20, -20, w + 40, h + 40);
+
+  const grad = ctx.createRadialGradient(w * 0.5, h * 0.55, 20, w * 0.5, h * 0.55, w * (0.62 + kickBounce * 0.08));
+  grad.addColorStop(0, c.mood + (isVacuum ? '14' : '3c'));
+  grad.addColorStop(0.55, c.mood + '14');
+  grad.addColorStop(1, 'rgba(4,3,8,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  if (bar >= 48 && bar <= 50) {
+    const alpha = Math.min(0.74, (t - barT(48)) * 0.9);
+    ctx.globalAlpha = alpha;
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 11; col++) {
+        const ex = (col + 0.5 + (row % 2 ? 0.2 : -0.2)) * (w / 11);
+        const ey = h * (0.22 + row * 0.19);
+        const isLamb = (row + col) % 2 === 0;
+        ctx.fillStyle = isLamb ? '#8fdcd3' : '#e5a94c';
+        ctx.beginPath();
+        ctx.arc(ex - 4, ey, 2.2 + kickBounce * 0.8, 0, Math.PI * 2);
+        ctx.arc(ex + 4, ey, 2.2 + kickBounce * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const cx = w * 0.5, cy = h * 0.5;
+  const r = Math.min(w, h) * (0.32 + kickBounce * 0.036);
+  ctx.strokeStyle = c.mood + (isVacuum ? '24' : '58');
+  ctx.lineWidth = 1.4 + kickBounce * 2.2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * (isChase ? 0.75 : isRoyal ? -0.32 : 0.18));
+  ctx.setLineDash(isRoyal ? [12, 8] : [5, 9]);
+  ctx.strokeStyle = c.mood + (pluckPulse > 0.2 ? '66' : '30');
+  ctx.lineWidth = 1.1 + pluckPulse * 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.18, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  if (bar === 15 || bar === 16 || bar === 17) {
+    ctx.strokeStyle = '#9ef7ec';
+    ctx.lineWidth = bar >= 16 ? 4 : 1.4;
+    ctx.shadowColor = '#8fdcd3';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    ctx.lineTo(cx, h * (bar >= 16 ? 1 : 0.3 + ((t - barT(15)) / BAR_DUR) * 0.55));
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  const isRain = (bar >= 33 && bar <= 36);
+  const isGoldDust = (bar >= 37 && bar <= 44);
+  const isSnow = (bar >= 10 && bar <= 12);
+  const speedBoost = 1 + kickBounce * 1.6;
+  for (const p of particles) {
+    if (playing) {
+      p.x += (isRain ? -0.38 : p.vx * speedBoost) * dt;
+      p.y += (isRain ? 1.05 : isGoldDust ? -p.vy * 0.75 * speedBoost : p.vy * (isSnow ? 0.9 : 0.55) * speedBoost) * dt;
+      if (p.y < -0.05) p.y = 1.05;
+      if (p.y > 1.05) p.y = -0.05;
+      if (p.x < -0.05) p.x = 1.05;
+      if (p.x > 1.05) p.x = -0.05;
+    }
+    if (isRain) {
+      ctx.strokeStyle = `rgba(143, 220, 211, ${p.a * 0.58})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(p.x * w, p.y * h);
+      ctx.lineTo(p.x * w - 6, p.y * h + 16);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = isGoldDust
+        ? `rgba(255, 214, 112, ${p.a * 0.7})`
+        : isSnow
+          ? `rgba(235, 245, 250, ${p.a * 0.58})`
+          : c.mood + '70';
+      ctx.beginPath();
+      ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const bars = 40;
+  const bw = (w * 0.56) / bars;
+  const startX = w * 0.22;
+  for (let i = 0; i < bars; i++) {
+    const norm = i / (bars - 1);
+    const centerWeight = 1 - Math.abs(norm - 0.5) * 1.5;
+    const energy = norm < 0.28 || norm > 0.72
+      ? bassPulse * 18 + kickBounce * 16
+      : (i % 2 === 0 ? pluckPulse * 20 : percPulse * 18) + kickBounce * 12;
+    const amp = isVacuum ? 2 : Math.max(3, (3 + energy * (0.55 + 0.45 * Math.sin(t * 11 + i * 0.7))) * Math.max(0.35, centerWeight));
+    ctx.fillStyle = c.mood + '88';
+    ctx.fillRect(startX + i * bw, h - 12 - amp, Math.max(2, bw - 3), amp);
+  }
+
+  if (flashAlpha > 0.01) {
+    ctx.fillStyle = flashColor;
+    ctx.globalAlpha = flashAlpha;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+    flashAlpha *= Math.pow(0.03, dt);
+  }
+
+  ctx.restore();
+}
+
+function tick(now) {
+  if (!lastPerf) lastPerf = now;
+  const dt = Math.min(0.05, (now - lastPerf) / 1000);
+  lastPerf = now;
+
+  if (playing) {
+    curTime += dt;
+    if (curTime >= DURATION) {
+      curTime = DURATION;
+      playing = false;
+      stopActiveLongNodes();
+      playBtn.textContent = '▶ 重播';
+    } else {
+      const stepIdx = Math.floor(curTime / STEP_DUR);
+      if (stepIdx !== lastStepIdx) {
+        lastStepIdx = stepIdx;
+        runSequencerStep(stepIdx);
+      }
+    }
+  }
+  updateUI(curTime);
+  renderCanvas(curTime, dt);
+  requestAnimationFrame(tick);
+}
+
+function togglePlay() {
+  initAudio();
+  if (curTime >= DURATION) curTime = 0;
+  playing = !playing;
+  overlay.classList.add('hidden');
+  playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  if (!playing) stopActiveLongNodes();
+  else { lastCueIdx = -1; lastStepIdx = Math.floor(curTime / STEP_DUR) - 1; }
+}
+
+function jumpTo(t) {
+  initAudio();
+  stopActiveLongNodes();
+  curTime = Math.max(0, Math.min(DURATION, t));
+  lastCueIdx = -1;
+  lastStepIdx = Math.floor(curTime / STEP_DUR) - 1;
+  overlay.classList.add('hidden');
+  playing = true;
+  playBtn.textContent = '⏸ 暂停';
+  updateUI(curTime);
+}
+
+stage.addEventListener('click', togglePlay);
+playBtn.addEventListener('click', togglePlay);
+restartBtn.addEventListener('click', () => jumpTo(0));
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  if (masterGain) masterGain.gain.value = muted ? 0 : 0.92;
+  muteBtn.textContent = muted ? '🔇 已静音' : '🔊 声音开';
+});
+actBtns.forEach(b => b.addEventListener('click', () => jumpTo(parseFloat(b.dataset.t))));
+
+scrub.addEventListener('click', (e) => {
+  const r = scrub.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  jumpTo(ratio * DURATION);
+});
+
+updateUI(0);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EP01《千珏》42秒慢燃呼吸感 · 第一幕完整2D骨骼动画</title>
+<style>
+  :root {
+    --bg: #0c0b12;
+    --panel: #151420;
+    --border: rgba(239, 230, 213, 0.14);
+    --text: #f2eadc;
+    --muted: rgba(239, 230, 213, 0.62);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 4px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 365px;
+    background: #0a0814;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.68);
+    cursor: pointer;
+  }
+  canvas#c {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .sub-wrap {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 12px;
+    padding: 0 30px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .sub {
+    display: inline-block;
+    font-size: clamp(14.5px, 2.05vw, 19px);
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.44;
+    color: #fff8eb;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.96), 0 0 14px rgba(0,0,0,0.88), 0 1px 2px #000;
+    white-space: pre-line;
+    transition: opacity 0.25s ease;
+  }
+  .sub.accent {
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(143, 220, 211, 0.8), 0 2px 8px #000;
+  }
+  .sub.whisper {
+    font-style: italic;
+    font-weight: 500;
+    color: #d6f0ec;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: radial-gradient(circle at center, rgba(12,10,22,0.18), rgba(6,5,12,0.56));
+    transition: opacity 0.25s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .play-pill {
+    padding: 10px 24px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f0b65a, #8fdcd3);
+    color: #120e18;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 13.5px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.55), 0 0 24px rgba(240,182,90,0.4);
+  }
+  .overlay-sub {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11px;
+    color: #f6efe2;
+    text-shadow: 0 1px 6px #000;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .row { display: flex; align-items: center; gap: 7px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(239,230,213,0.06);
+    color: var(--text);
+    padding: 3.5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(239,230,213,0.14); }
+  .btn.primary {
+    background: rgba(240, 182, 90, 0.22);
+    border-color: rgba(240, 182, 90, 0.65);
+    color: #ffebc5;
+    font-weight: 700;
+    min-width: 62px;
+  }
+  .scrub {
+    flex: 1; height: 16px; display: flex; align-items: center; position: relative; cursor: pointer;
+  }
+  .track {
+    width: 100%; height: 5px; border-radius: 999px;
+    background: linear-gradient(90deg, #3c2a6b 0%, #e68c4a 22%, #686d78 48%, #2e8a78 62%, #d49e54 76%, #2a475e 84%, #0f121c 89%, #8fdcd3 96%, #e8b058 100%);
+    overflow: hidden; position: relative;
+  }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255,255,255,0.45); }
+  .thumb {
+    position: absolute; left: 0%; width: 11px; height: 11px; border-radius: 50%;
+    background: #fff6e6; border: 2px solid #0c0b12; transform: translateX(-50%);
+  }
+  .tc { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--muted); min-width: 78px; text-align: right; }
+  .meta {
+    display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); gap: 8px;
+  }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="sub-wrap"><div class="sub" id="sub">你有没有想过——连死神千珏，也会怕孤单。</div></div>
+    <div class="overlay" id="overlay">
+      <div class="play-pill">▶ 播放 42 秒慢燃呼吸感 · 第一幕完整版</div>
+      <div class="overlay-sub">对标微光丨Glimmer 黄金配速 · 温暖反差 → 伸手被拒心碎停顿 → 日月轮转千年 → 真空劈裂双生</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button class="btn primary" id="playBtn">▶ 播放</button>
+      <button class="btn" id="muteBtn">🔊 声音开</button>
+      <div class="scrub" id="scrub">
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <div class="thumb" id="thumb"></div>
+      </div>
+      <div class="tc" id="tc">00.0s / 43.5s</div>
+      <button class="btn" id="restartBtn">↺ 重播</button>
+    </div>
+    <div class="meta">
+      <span id="phaseLabel">① 慢镜睁眼 · 悬念气口</span>
+      <div class="chips">
+        <button class="btn jmp" data-t="0">① 睁眼 0s</button>
+        <button class="btn jmp" data-t="6.5">② 温暖古村 6.5s</button>
+        <button class="btn jmp" data-t="15.2">③ 伸手被拒 15.2s</button>
+        <button class="btn jmp" data-t="23.2">④ 光林鹿逃 23.2s</button>
+        <button class="btn jmp" data-t="30.2">⑤ 日月千年 30.2s</button>
+        <button class="btn jmp" data-t="35.8">⑥ 真空自劈 35.8s</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 720;
+const DURATION = 43.5;
+const BPM = 76; // Slower, deeply hypnotic 微光 fable tempo (0.789s/beat)
+const BEAT = 60 / BPM;
+
+const stage = document.getElementById('stage');
+const overlay = document.getElementById('overlay');
+const playBtn = document.getElementById('playBtn');
+const muteBtn = document.getElementById('muteBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scrub = document.getElementById('scrub');
+const fillEl = document.getElementById('fill');
+const thumbEl = document.getElementById('thumb');
+const tcEl = document.getElementById('tc');
+const subEl = document.getElementById('sub');
+const phaseLabel = document.getElementById('phaseLabel');
+
+const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function lerpRGB(c1, c2, t) {
+  return `rgb(${Math.round(lerp(c1[0],c2[0],t))},${Math.round(lerp(c1[1],c2[1],t))},${Math.round(lerp(c1[2],c2[2],t))})`;
+}
+
+// === UNIFIED LEITMOTIF + CONTINUOUS CROSSFADING AMBIENT CINEMA AUDIO ===
+let actx = null, master = null, revBus = null, nBuf = null;
+let windGain = null, windFilt = null, padGain = null, padOsc1 = null, padOsc2 = null;
+let playing = false, muted = false, curTime = 0, lastPerf = 0;
+let fired = new Set(), lastBeat = -1;
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  actx = new AC();
+  master = actx.createGain(); master.gain.value = muted ? 0 : 0.92;
+  const comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -13; comp.ratio.value = 3.5;
+  comp.connect(master); master.connect(actx.destination);
+  master._comp = comp;
+
+  // Deep warm cinema hall reverb (2.6s tail for seamless note glue!)
+  const irLen = Math.floor(actx.sampleRate * 2.6);
+  const ir = actx.createBuffer(2, irLen, actx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3.3) * 0.42;
+  }
+  const conv = actx.createConvolver(); conv.buffer = ir;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900;
+  revBus = actx.createGain(); revBus.gain.value = 0.48;
+  revBus.connect(conv); conv.connect(lp); lp.connect(comp);
+
+  const nl = actx.sampleRate * 3;
+  nBuf = actx.createBuffer(1, nl, actx.sampleRate);
+  const nd = nBuf.getChannelData(0);
+  for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
+
+  // CONTINUOUS CROSSFADING AMBIENT WIND/AIR BED (glues every scene so sound NEVER breaks!)
+  const wSrc = actx.createBufferSource(); wSrc.buffer = nBuf; wSrc.loop = true;
+  windFilt = actx.createBiquadFilter(); windFilt.type = 'bandpass'; windFilt.frequency.value = 380; windFilt.Q.value = 1.6;
+  windGain = actx.createGain(); windGain.gain.value = 0.0001;
+  wSrc.connect(windFilt); windFilt.connect(windGain); windGain.connect(comp);
+  wSrc.start();
+
+  // CONTINUOUS WARM CELLO DRONE PAD (D2 + A2 softly breathing underneath!)
+  padOsc1 = actx.createOscillator(); padOsc2 = actx.createOscillator();
+  padOsc1.type = 'sine'; padOsc2.type = 'triangle';
+  padOsc1.frequency.value = 73.42; // D2
+  padOsc2.frequency.value = 110.0; // A2
+  const pLp = actx.createBiquadFilter(); pLp.type = 'lowpass'; pLp.frequency.value = 280;
+  padGain = actx.createGain(); padGain.gain.value = 0.0001;
+  padOsc1.connect(pLp); padOsc2.connect(pLp); pLp.connect(padGain); padGain.connect(comp);
+  padOsc1.start(); padOsc2.start();
+}
+
+function out(node, pan=0, wet=0.4) {
+  const dest = master._comp;
+  if (actx.createStereoPanner) {
+    const p = actx.createStereoPanner(); p.pan.value = pan;
+    node.connect(p); p.connect(dest);
+    if (wet > 0) { const wg = actx.createGain(); wg.gain.value = wet; p.connect(wg); wg.connect(revBus); }
+  } else { node.connect(dest); if (wet > 0) node.connect(revBus); }
+}
+
+// Single Unified Leitmotif Instrument: Warm Felt-Piano / Music-Box Morph!
+function motifNote(freq, dur=1.6, gain=0.14, pan=0, bright=1.0, delay=0) {
+  if (!actx || muted) return;
+  const now = actx.currentTime + delay;
+  const o1 = actx.createOscillator(), o2 = actx.createOscillator();
+  o1.type = 'sine'; o2.type = 'triangle';
+  o1.frequency.setValueAtTime(freq, now); o2.frequency.setValueAtTime(freq * 2, now);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(1250 * bright, now); lp.frequency.exponentialRampToValueAtTime(320 * bright, now + dur);
+  const g1 = actx.createGain(), g2 = actx.createGain();
+  g1.gain.setValueAtTime(0.0001, now); g1.gain.linearRampToValueAtTime(gain, now + 0.018); g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  g2.gain.setValueAtTime(0.0001, now); g2.gain.linearRampToValueAtTime(gain * 0.16 * bright, now + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.45);
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g1);
+  out(g1, pan, 0.58);
+  o1.start(now); o2.start(now); o1.stop(now + dur + 0.06); o2.stop(now + dur + 0.06);
+}
+
+function softPulse(gain=0.25) {
+  if (!actx || muted) return;
+  const now = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(92, now); o.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+  g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(gain, now + 0.012); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+  o.connect(g); out(g, 0, 0.15); o.start(now); o.stop(now + 0.3);
+}
+
+function foley(dur, freq, q=1.8, gain=0.22, type='bandpass', pan=0, delay=0, wet=0.25) {
+  if (!actx || muted || !nBuf) return;
+  const now = actx.currentTime + delay;
+  const src = actx.createBufferSource(); src.buffer = nBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, now); f.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(gain, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(f); f.connect(g); out(g, pan, wet); src.start(now); src.stop(now + dur + 0.05);
+}
+
+// Kindred's Iconic 4-Note D-Minor Leitmotif (D - F - A - E, shifting smoothly by chapter!)
+const MOTIF = [293.66, 349.23, 440.0, 329.63, 293.66, 261.63, 293.66, 220.0];
+
+function updateAudio(t) {
+  if (!playing || !actx) return;
+  const now = actx.currentTime;
+
+  // 1. SMOOTHLY CROSSFADE CONTINUOUS AMBIENT WIND & CELLO PAD (Zero sudden drops!)
+  let targetWind = 0.025, targetWindF = 360, targetPad = 0.07;
+  if (t >= 6.5 && t < 19.5) { targetWind = 0.018; targetWindF = 440; targetPad = 0.09; } // Warm village
+  else if (t >= 19.5 && t < 23.0) { targetWind = 0.012; targetWindF = 280; targetPad = 0.035; } // Heartbreak hush after slam!
+  else if (t >= 23.0 && t < 30.2) { targetWind = 0.032; targetWindF = 620; targetPad = 0.075; } // Forest breeze
+  else if (t >= 30.2 && t < 35.8) { targetWind = 0.075; targetWindF = 540; targetPad = 0.06; } // Millennium blizzard!
+  else if (t >= 35.8 && t < 39.1) { targetWind = 0.022; targetWindF = 290; targetPad = 0.005; } // Vacuum silence breath!
+  else if (t >= 39.1) { targetWind = 0.018; targetWindF = 460; targetPad = 0.11; } // Radiant twin chord glow!
+
+  windGain.gain.setTargetAtTime(muted ? 0.0001 : targetWind, now, 0.35);
+  windFilt.frequency.setTargetAtTime(targetWindF, now, 0.35);
+  padGain.gain.setTargetAtTime(muted ? 0.0001 : targetPad, now, 0.35);
+
+  // 2. UNIFIED LEITMOTIF BEAT ENGINE (76 BPM hypnotic calm!)
+  const b = Math.floor(t / BEAT);
+  if (b !== lastBeat) {
+    lastBeat = b;
+    const isHeartbreakHold = (t >= 19.5 && t < 22.8);
+    const isVacuum = (t >= 35.6 && t < 39.1);
+    const isMillennium = (t >= 30.2 && t < 35.6);
+
+    if (t >= 0.8 && !isVacuum && t < 41.5) {
+      if (!isHeartbreakHold) {
+        if (b % 2 === 0) softPulse(isMillennium ? 0.2 : 0.25);
+        else foley(0.038, 3200, 2.2, 0.055, 'bandpass', 0.25, 0, 0.16);
+      }
+      // Same Kindred motif morphs gracefully: warm piano -> tender single high note during heartbreak -> crystalline music-box in snow -> warm duet after split!
+      const baseNote = MOTIF[b % MOTIF.length];
+      if (isHeartbreakHold) {
+        if (b % 2 === 0) motifNote(baseNote, 2.2, 0.09, 0, 0.75);
+      } else if (isMillennium) {
+        motifNote(baseNote * 2, 1.5, 0.11, (b % 2 ? 0.38 : -0.38), 1.55); // icy music-box octave!
+      } else if (t >= 39.2) {
+        motifNote(baseNote, 2.0, 0.11, -0.4, 1.0);
+        motifNote(baseNote * 1.5, 2.1, 0.08, 0.4, 1.25);
+      } else {
+        motifNote(baseNote, 1.5, 0.13, (b % 2 ? 0.28 : -0.28), 0.95);
+      }
+      if (b % 4 === 0 && !isHeartbreakHold) motifNote(146.83, 2.4, 0.14, 0, 0.7);
+
+      // Soft organic gravel footsteps ONLY when Pale Man is actually walking!
+      const isWalking = (t >= 11.4 && t < 15.7) || (t >= 22.8 && t < 29.8);
+      if (isWalking) foley(0.065, 860, 1.1, 0.085, 'bandpass', -0.1, 0, 0.12);
+    } else if (isVacuum && b % 2 === 0) {
+      softPulse(0.16); // faint lonely heartbeat in snow vacuum
+    }
+  }
+
+  // 3. FRAME-LOCKED ORGANIC FOLEY ANCHORS
+  const fire = (id, cond, fn) => { if (cond && !fired.has(id)) { fired.add(id); fn(); } };
+  fire('open', t >= 0.85, () => { motifNote(293.66, 3.2, 0.2, 0, 1.0); motifNote(587.33, 2.6, 0.09, 0, 1.3); softPulse(0.32); });
+  fire('sh1', t >= 17.8, () => { foley(0.11, 760, 2.0, 0.42, 'bandpass', -0.45); softPulse(0.3); });
+  fire('sh2', t >= 18.6, () => { foley(0.11, 900, 2.2, 0.44, 'bandpass', 0.0); softPulse(0.32); });
+  fire('sh3', t >= 19.4, () => { foley(0.13, 660, 2.0, 0.46, 'bandpass', 0.45); softPulse(0.35); });
+  fire('birds', t >= 26.0, () => {
+    for (let i = 0; i < 6; i++) foley(0.15, 1450 + i * 240, 1.6, 0.13, 'bandpass', -0.55 + i * 0.24, i * 0.09);
+    foley(0.14, 420, 1.0, 0.2, 'lowpass', 0.35, 0.05);
+  });
+  fire('cycleChime', t >= 30.4, () => {
+    [587.33, 698.46, 880.0, 659.25].forEach((f, i) => motifNote(f, 1.8, 0.08, (i - 1.5) * 0.3, 1.5, i * 0.95));
+  });
+  fire('hoist', t >= 37.0, () => { foley(0.9, 1050, 1.4, 0.14, 'bandpass', 0, 0, 0.5); });
+  fire('split', t >= 39.1, () => {
+    foley(0.4, 3600, 1.0, 0.44, 'highpass', 0, 0, 0.52);
+    foley(0.7, 270, 0.8, 0.52, 'lowpass', 0, 0, 0.42);
+    softPulse(0.56);
+    [146.83, 220.0, 293.66, 349.23, 440.0, 587.33].forEach((f, i) => motifNote(f, 4.2, 0.13, (i - 2.5) * 0.22, 1.15, 0.08 + i * 0.06));
+  });
+}
+
+// === PROCEDURAL WORLD DATA ===
+const FLOWERS = Array.from({ length: 24 }, (_, i) => ({
+  wx: 180 + i * 94 + ((i * 37) % 32),
+  h: 22 + (i % 4) * 7,
+  color: i % 3 === 0 ? '#f5c05b' : i % 3 === 1 ? '#eb7f54' : '#f2d98d',
+  lean: ((i % 5) - 2) * 0.08
+}));
+
+const CLOUDS = [
+  { wx: 180, y: 120, s: 1.15 }, { wx: 620, y: 95, s: 0.92 }, { wx: 1080, y: 136, s: 1.3 },
+  { wx: 1580, y: 105, s: 1.0 }, { wx: 2120, y: 126, s: 1.25 }
+];
+
+const BIRDS = Array.from({ length: 7 }, (_, i) => ({
+  wx0: 1620 + (i % 4) * 62,
+  y0: 270 + Math.floor(i / 4) * 46 + (i % 3) * 14,
+  vx: 300 + (i % 3) * 72,
+  vy: -165 - (i % 4) * 40,
+  ph: i * 1.4,
+  s: 0.82 + (i % 3) * 0.2
+}));
+
+const SHARDS = Array.from({ length: 24 }, (_, i) => {
+  const ang = (i / 24) * Math.PI * 2 + (i % 3) * 0.12;
+  const spd = 220 + (i % 5) * 95;
+  return { vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 90, sz: 6 + (i % 5) * 4, rot: i * 0.9, col: i % 2 === 0 ? '#8fdcd3' : '#f5ebd6' };
+});
+
+// === DRAWING FUNCTIONS (SAME APPROVED KURZGESAGT × 微光 STYLE, RICHER ACTING!) ===
+function drawRoundedCloud(x, y, s, fill, rim) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(-85, 0, 170, 28, 14);
+  ctx.arc(-32, 0, 28, 0, Math.PI * 2);
+  ctx.arc(16, -6, 36, 0, Math.PI * 2);
+  ctx.arc(54, 4, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = rim;
+  ctx.beginPath(); ctx.roundRect(-78, 18, 156, 8, 4); ctx.fill();
+  ctx.restore();
+}
+
+function drawHouse(x, groundY, w, h, roofCol, wallCol, winOpen, lanternAngle, t, villagerState) {
+  ctx.save(); ctx.translate(x, groundY);
+  // Chimney + warm smoke puffs
+  ctx.fillStyle = '#291c22'; ctx.fillRect(w * 0.68, -h - 72, 26, 60);
+  ctx.fillStyle = 'rgba(248, 228, 198, 0.28)';
+  for (let i = 0; i < 4; i++) {
+    const p = ((t * 0.36 + i * 0.25) % 1);
+    ctx.globalAlpha = (1 - p) * 0.34;
+    ctx.beginPath(); ctx.arc(w * 0.68 + 13 + Math.sin(p * 6 + i) * 14 + p * 26, -h - 78 - p * 95, 10 + p * 18, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  const wg = ctx.createLinearGradient(0, -h, w, 0);
+  wg.addColorStop(0, wallCol); wg.addColorStop(1, '#1d141b');
+  ctx.fillStyle = wg;
+  ctx.beginPath(); ctx.roundRect(0, -h, w, h, [6, 6, 0, 0]); ctx.fill();
+
+  ctx.strokeStyle = '#191016'; ctx.lineWidth = 6;
+  ctx.strokeRect(4, -h + 4, w - 8, h - 4);
+  ctx.beginPath(); ctx.moveTo(0, -h * 0.5); ctx.lineTo(w, -h * 0.5); ctx.stroke();
+
+  ctx.fillStyle = roofCol;
+  ctx.beginPath(); ctx.moveTo(-20, -h + 4); ctx.lineTo(w * 0.5, -h - 92); ctx.lineTo(w + 20, -h + 4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 206, 138, 0.42)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(w * 0.5, -h - 92); ctx.lineTo(w + 18, -h + 4); ctx.stroke();
+
+  ctx.fillStyle = '#181014';
+  ctx.beginPath(); ctx.roundRect(w * 0.16, -86, 46, 86, [23, 23, 0, 0]); ctx.fill();
+
+  // Swinging Tavern Lantern
+  ctx.save(); ctx.translate(w * 0.16 + 56, -96);
+  ctx.strokeStyle = '#181014'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(14, 0); ctx.stroke();
+  ctx.translate(14, 0); ctx.rotate(lanternAngle);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+  const lg = ctx.createRadialGradient(0, 22, 2, 0, 22, 46);
+  lg.addColorStop(0, 'rgba(255, 215, 118, 0.92)'); lg.addColorStop(0.35, 'rgba(255, 165, 65, 0.34)'); lg.addColorStop(1, 'rgba(255,140,40,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 22, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffe59c'; ctx.beginPath(); ctx.roundRect(-6, 14, 12, 16, 4); ctx.fill();
+  ctx.restore();
+
+  // Hinged Mullioned Window
+  const wx = w * 0.56, wy = -h + 42, ww = 66, wh = 70;
+  if (winOpen > 0.05) {
+    const glow = ctx.createRadialGradient(wx + ww/2, wy + wh/2, 8, wx + ww/2, wy + wh/2, 110);
+    glow.addColorStop(0, `rgba(255, 208, 112, ${0.42 * winOpen})`); glow.addColorStop(1, 'rgba(255, 175, 60, 0)');
+    ctx.fillStyle = glow; ctx.fillRect(wx - 75, wy - 75, ww + 150, wh + 150);
+  }
+  ctx.fillStyle = winOpen > 0.05 ? `rgba(255, 216, 130, ${0.22 + 0.78 * winOpen})` : '#130e17';
+  ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [6, 6, 2, 2]); ctx.fill();
+
+  // Villager silhouette: calmly chatting -> freezes in horror -> throws hands up & ducks!
+  if (villagerState > 0 && winOpen > 0.08) {
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, [6, 6, 2, 2]); ctx.clip();
+    const scared = villagerState === 2;
+    const vx = wx + ww * 0.5, vy = wy + wh + 4 + (1 - winOpen) * 28;
+    ctx.fillStyle = '#241418';
+    ctx.beginPath(); ctx.arc(vx, vy - 34, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(vx - 14, vy - 22, 28, 28, 10); ctx.fill();
+    ctx.strokeStyle = '#241418'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    if (scared) {
+      ctx.beginPath(); ctx.moveTo(vx - 11, vy - 16); ctx.lineTo(vx - 24, vy - 36 - Math.sin(t * 28) * 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(vx + 11, vy - 16); ctx.lineTo(vx + 24, vy - 36 + Math.sin(t * 28) * 6); ctx.stroke();
+    } else {
+      // Gentle warm waving/chatting before he arrives!
+      ctx.beginPath(); ctx.moveTo(vx + 11, vy - 15); ctx.lineTo(vx + 20, vy - 22 + Math.sin(t * 4) * 3); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.strokeStyle = '#2a1a1d'; ctx.lineWidth = 4;
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.beginPath(); ctx.moveTo(wx + ww/2, wy); ctx.lineTo(wx + ww/2, wy + wh); ctx.moveTo(wx, wy + wh/2); ctx.lineTo(wx + ww, wy + wh/2); ctx.stroke();
+
+  const shutW = ww * 0.5;
+  const flapScale = lerp(1.0, -0.82, winOpen);
+  ctx.save(); ctx.translate(wx, wy); ctx.scale(flapScale, 1);
+  ctx.fillStyle = '#3b211a'; ctx.strokeStyle = '#180e0c'; ctx.lineWidth = 2.5;
+  ctx.fillRect(0, 0, shutW, wh); ctx.strokeRect(0, 0, shutW, wh);
+  ctx.restore();
+  ctx.save(); ctx.translate(wx + ww, wy); ctx.scale(-flapScale, 1);
+  ctx.fillStyle = '#3b211a'; ctx.strokeStyle = '#180e0c'; ctx.lineWidth = 2.5;
+  ctx.fillRect(0, 0, shutW, wh); ctx.strokeRect(0, 0, shutW, wh);
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawDeer(x, y, alertP, fleeP, t) {
+  if (fleeP >= 0.99) return;
+  ctx.save();
+  const runX = x + fleeP * fleeP * 1250;
+  const leapY = fleeP > 0 ? -Math.abs(Math.sin(fleeP * Math.PI * 5.0)) * 52 : 0;
+  ctx.translate(runX, y + leapY);
+  if (fleeP > 0) ctx.rotate(-0.14 * Math.cos(fleeP * Math.PI * 5.0));
+
+  const legSwing = fleeP > 0 ? Math.sin(t * 24) * 0.72 : 0;
+  ctx.strokeStyle = '#132624'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  const drawLeg = (ox, ang) => {
+    ctx.save(); ctx.translate(ox, -42); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 42); ctx.stroke();
+    ctx.restore();
+  };
+  drawLeg(-22, -legSwing); drawLeg(-14, legSwing * 0.7);
+  drawLeg(18, legSwing); drawLeg(24, -legSwing * 0.7);
+
+  const bg = ctx.createLinearGradient(-30, -76, 30, -34);
+  bg.addColorStop(0, '#c78a52'); bg.addColorStop(1, '#593b2c');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-30, -68, 62, 30, 15); ctx.fill();
+  ctx.fillStyle = '#efe6d5'; ctx.beginPath(); ctx.ellipse(-32, -58, 7, 5, -0.4, 0, Math.PI * 2); ctx.fill();
+
+  // 3-stage acting: peaceful grazing -> startled snap upright (alertP) -> galloping (fleeP)!
+  const neckRot = lerp(0.58 + Math.sin(t * 2.0) * 0.08, -0.34, clamp(alertP));
+  ctx.save(); ctx.translate(22, -58); ctx.rotate(neckRot);
+  ctx.fillStyle = '#b57b46'; ctx.beginPath(); ctx.roundRect(-7, -34, 15, 38, 7); ctx.fill();
+  ctx.translate(4, -34); ctx.rotate(-neckRot * 0.4);
+  ctx.fillStyle = '#d99a5e'; ctx.beginPath(); ctx.ellipse(8, 0, 15, 9, 0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff5e0'; ctx.beginPath(); ctx.arc(10, -2, alertP > 0.5 ? 3.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#efe6d5'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(-10, -26); ctx.moveTo(-6, -16); ctx.lineTo(-16, -20);
+  ctx.moveTo(2, -7); ctx.lineTo(4, -28); ctx.moveTo(3, -18); ctx.lineTo(12, -23); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawPaleMan(x, groundY, opts) {
+  const { walkPhase, walkAmp, reachAmt, axeRaise, axeCleave, blink, headTilt, windT, splitProg } = opts;
+  ctx.save(); ctx.translate(x, groundY);
+  ctx.fillStyle = 'rgba(6, 5, 12, 0.44)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 46 * (1 - splitProg * 0.6), 9, 0, 0, Math.PI * 2); ctx.fill();
+  if (splitProg > 0.12) { ctx.restore(); return; }
+
+  const bob = Math.abs(Math.sin(walkPhase)) * 7.5 * walkAmp;
+  const stride = Math.sin(walkPhase) * 0.44 * walkAmp;
+
+  const drawLeg = (ang, back) => {
+    ctx.save(); ctx.translate(0, -82 - bob); ctx.rotate(ang);
+    ctx.strokeStyle = back ? '#13121e' : '#1e1c2e'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 42); ctx.stroke();
+    ctx.translate(0, 42); ctx.rotate(Math.max(0, -ang * 0.85));
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 38); ctx.stroke();
+    ctx.fillStyle = back ? '#0f0e18' : '#252338';
+    ctx.beginPath(); ctx.roundRect(-5, 32, 19, 9, 4); ctx.fill();
+    ctx.restore();
+  };
+  drawLeg(-stride, true); drawLeg(stride, false);
+
+  ctx.save(); ctx.translate(0, -158 - bob);
+  const lean = walkAmp * 0.065 - axeRaise * 0.12 + axeCleave * 0.28 + headTilt * 0.06;
+  ctx.rotate(lean);
+
+  const billow = Math.sin(windT * 4.2) * 10 + walkAmp * 16 + axeRaise * 24;
+  ctx.fillStyle = '#25424c';
+  ctx.beginPath();
+  ctx.moveTo(-18, -2); ctx.quadraticCurveTo(-38 - billow, 54, -48 - billow * 1.2, 122);
+  ctx.lineTo(28, 118); ctx.quadraticCurveTo(22, 50, 18, -2); ctx.closePath(); ctx.fill();
+
+  const cg = ctx.createLinearGradient(-34, 0, 26, 120);
+  cg.addColorStop(0, '#26233b'); cg.addColorStop(1, '#110f1c');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4); ctx.quadraticCurveTo(-42 - billow * 0.9, 56, -54 - billow, 126);
+  ctx.quadraticCurveTo(-10, 115, 24, 122); ctx.quadraticCurveTo(28, 50, 20, -4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(143, 220, 211, 0.36)'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(20, -4); ctx.quadraticCurveTo(27, 50, 24, 120); ctx.stroke();
+
+  ctx.strokeStyle = '#d9984a'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(-18, 0); ctx.quadraticCurveTo(2, 16, 19, 0); ctx.stroke();
+  ctx.fillStyle = '#f2b857'; ctx.beginPath(); ctx.arc(4, 9, 5.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#0c0b14';
+  for (let i = 0; i < 5; i++) {
+    const hw = Math.sin(windT * 3.8 + i * 0.85) * 10 + walkAmp * 14;
+    ctx.beginPath();
+    ctx.moveTo(-14 - i * 2, -46);
+    ctx.quadraticCurveTo(-38 - hw - i * 4, -8 + i * 8, -34 - hw * 1.4 - i * 5, 52 + i * 10);
+    ctx.quadraticCurveTo(-18 - hw * 0.6, 18, -4, -38);
+    ctx.closePath(); ctx.fill();
+  }
+
+  ctx.save(); ctx.translate(2, -36);
+  ctx.rotate(headTilt * 0.24);
+  ctx.fillStyle = '#110f1c'; ctx.beginPath(); ctx.arc(-2, -4, 26, 0, Math.PI * 2); ctx.fill();
+  const fg = ctx.createLinearGradient(-16, -24, 18, 20);
+  fg.addColorStop(0, '#f7efe0'); fg.addColorStop(1, '#c8d6d8');
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(4, 1, 19, 22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#110f1c';
+  ctx.beginPath(); ctx.moveTo(-18, -8); ctx.quadraticCurveTo(2, -29, 22, -10); ctx.quadraticCurveTo(4, -15, -9, -2); ctx.closePath(); ctx.fill();
+  const eyeH = Math.max(0.6, 4.4 * (1 - blink));
+  ctx.fillStyle = '#8fdcd3'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.ellipse(1, 0, 4.1, eyeH, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2b857'; ctx.shadowColor = '#f2b857';
+  ctx.beginPath(); ctx.ellipse(13, 0, 4.1, eyeH, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  ctx.save(); ctx.translate(10, 6);
+  let armAng = -stride * 0.55 + 0.14;
+  if (reachAmt > 0) armAng = lerp(armAng, -1.32, reachAmt);
+  if (axeRaise > 0) armAng = lerp(armAng, -3.05, axeRaise);
+  if (axeCleave > 0) armAng = lerp(-3.05, 0.35, axeCleave);
+  ctx.rotate(armAng);
+  ctx.fillStyle = '#1d1b2d'; ctx.beginPath(); ctx.roundRect(-6, 0, 13, 46, 6); ctx.fill();
+  ctx.fillStyle = '#f2e8d8'; ctx.beginPath(); ctx.ellipse(1, 50, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+  if (reachAmt > 0.15) {
+    const hg = ctx.createRadialGradient(1, 52, 2, 1, 52, 34);
+    hg.addColorStop(0, `rgba(143,220,211,${0.58 * reachAmt})`); hg.addColorStop(1, 'rgba(143,220,211,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(1, 52, 34, 0, Math.PI * 2); ctx.fill();
+  }
+  if (axeRaise > 0.05 || axeCleave > 0) {
+    ctx.save(); ctx.translate(2, 50); ctx.rotate(0.42);
+    ctx.globalAlpha = clamp(axeRaise * 2.5 + axeCleave * 2);
+    ctx.strokeStyle = '#3a2c26'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(106, 0); ctx.stroke();
+    ctx.strokeStyle = '#e8ad52'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(16, 0); ctx.moveTo(74, 0); ctx.lineTo(84, 0); ctx.stroke();
+    ctx.fillStyle = '#ecfaf8'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.moveTo(76, -5); ctx.quadraticCurveTo(116, -54, 138, -2); ctx.quadraticCurveTo(114, 56, 76, 5); ctx.quadraticCurveTo(98, 0, 76, -5); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0; ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawKindredTwins(cx, cy, p, t) {
+  const spread = easeOutBack(clamp(p * 1.1)) * 235;
+  const floatL = Math.sin(t * 3.0) * 12;
+  const floatW = Math.cos(t * 3.4) * 14;
+
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.24);
+  ctx.strokeStyle = `rgba(143,220,211,${0.36 * clamp(p * 1.6)})`;
+  ctx.lineWidth = 2.5; ctx.setLineDash([10, 14]);
+  ctx.beginPath(); ctx.arc(0, 0, spread * 1.04, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]); ctx.restore();
+
+  // Left: Lamb Spirit
+  ctx.save(); ctx.translate(cx - spread, cy + floatL);
+  const lg = ctx.createRadialGradient(0, 0, 18, 0, 0, 160);
+  lg.addColorStop(0, 'rgba(143, 220, 211, 0.45)'); lg.addColorStop(1, 'rgba(143,220,211,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, 160, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f6efe4'; ctx.beginPath(); ctx.ellipse(0, 36, 34, 52, 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.rotate(Math.sin(t * 3.5) * 0.06);
+  ctx.beginPath(); ctx.ellipse(-38, -24, 20, 10, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(38, -24, 20, 10, 0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -26, 32, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#181724';
+  ctx.beginPath(); ctx.moveTo(-22, -34); ctx.quadraticCurveTo(0, -48, 22, -34); ctx.lineTo(15, -8); ctx.lineTo(0, 2); ctx.lineTo(-15, -8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8fdcd3'; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.ellipse(-9, -24, 5.5, 3, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(9, -24, 5.5, 3, 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+  ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 4.5; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.arc(42, 12, 50, -1.2, 1.2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(239,248,246,0.8)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(60, -35); ctx.lineTo(60, 59); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.restore();
+
+  // Right: Snap-Jaw Wolf Spirit
+  ctx.save(); ctx.translate(cx + spread, cy + floatW);
+  const wg = ctx.createRadialGradient(0, 0, 18, 0, 0, 170);
+  wg.addColorStop(0, 'rgba(229, 169, 76, 0.4)'); wg.addColorStop(1, 'rgba(229,169,76,0)');
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, 170, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#141320';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath(); ctx.arc(26 + i * 24, Math.sin(t * 6.5 + i * 0.9) * 16 + i * 4, 36 - i * 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#141320';
+  ctx.beginPath(); ctx.moveTo(-20, -34); ctx.lineTo(-4, -80); ctx.lineTo(16, -38); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(4, -36); ctx.lineTo(30, -76); ctx.lineTo(34, -30); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -14, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2e8d5';
+  ctx.beginPath(); ctx.moveTo(-46, -16); ctx.quadraticCurveTo(-20, -52, 22, -36); ctx.lineTo(16, -4); ctx.lineTo(-38, -2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f0a846'; ctx.shadowColor = '#f0a846'; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.ellipse(-16, -24, 7.5, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  const jawAng = -0.15 - Math.abs(Math.sin(t * 5.8)) * 0.42;
+  ctx.save(); ctx.translate(4, 2); ctx.rotate(jawAng);
+  ctx.fillStyle = '#141320'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-46, 15); ctx.lineTo(-36, 28); ctx.lineTo(12, 18); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff6e6';
+  ctx.beginPath(); ctx.moveTo(-40, 13); ctx.lineTo(-34, 0); ctx.lineTo(-28, 11); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-24, 9); ctx.lineTo(-18, -2); ctx.lineTo(-12, 8); ctx.fill();
+  ctx.restore(); ctx.restore();
+}
+
+// === MASTER 43.5s SLOW-BURN BREATHING CHOREOGRAPHY ===
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  const groundY = 565;
+
+  // --- HERO WALK TRAJECTORY WITH NATURAL STOPS (NEVER RUSHED!) ---
+  // 0..11.2s: stands at wx=260 while camera opens on eyes & shows warm village ahead
+  // 11.2..15.8s: walks gently from wx=260 -> wx=760 (right in front of tavern!)
+  // 15.8..22.8s: STOPS at tavern! Reaches hand -> shutters slam -> 3s heartbreak hold!
+  // 22.8..30.0s: walks slowly from wx=760 -> wx=2080 (through emerald forest into snowy clearing!)
+  // 30.0..43.5s: STOPS dead center for Millennium Sun/Moon Cycle -> Vacuum Axe Split -> Twins Birth!
+  const w1 = easeInOutCubic(clamp((t - 11.2) / 4.6));
+  const w2 = easeInOutCubic(clamp((t - 22.8) / 7.2));
+  const heroWX = 260 + w1 * 500 + w2 * 1320;
+
+  const walkAmp =
+    (t >= 11.2 && t <= 15.8 ? Math.sin(clamp((t - 11.2) / 0.45) * Math.PI * 0.5) * (1 - clamp((t - 15.3) / 0.5)) : 0) +
+    (t >= 22.8 && t <= 30.0 ? Math.sin(clamp((t - 22.8) / 0.45) * Math.PI * 0.5) * (1 - clamp((t - 29.4) / 0.6)) : 0);
+
+  // --- CAMERA CHOREOGRAPHY ---
+  // 0..5.2s: Close-up on Pale Man's eyes! 5.2..8.4s: Graceful slow zoom-out revealing warm village!
+  const zoomOutP = easeInOutCubic(clamp((t - 5.2) / 3.2));
+  // 6.8..11.2s: Camera drifts gently right to show the warm lively village BEFORE hero walks into it!
+  const villagePeek = Math.sin(clamp((t - 6.8) / 4.6) * Math.PI) * 260;
+  const camZoom = lerp(2.55, 1.0, zoomOutP) + (t > 35.6 && t < 39.1 ? smoothstep(35.6, 38.9, t) * 0.24 : 0);
+
+  const walkScreenOff = smoothstep(8.0, 11.2, t) * (1 - smoothstep(28.6, 30.8, t));
+  const heroScreenX = lerp(W * 0.50, W * 0.30, walkScreenOff);
+  const camX = heroWX - heroScreenX + villagePeek;
+  const focusY = lerp(groundY - 190, H * 0.5, zoomOutP);
+
+  // Screen shake on shutters & axe split
+  let shake = 0;
+  [17.8, 18.6, 19.4].forEach(st => { if (t >= st && t < st + 0.18) shake = Math.max(shake, (1 - (t - st) / 0.18) * 7); });
+  if (t >= 39.1 && t < 39.65) shake = (1 - (t - 39.1) / 0.55) * 22;
+  const shX = shake ? Math.sin(t * 95) * shake : 0;
+  const shY = shake ? Math.cos(t * 112) * shake : 0;
+
+  // --- EMOTIONAL COLOR SCRIPT (WITH REAL SUNSET -> ASH HEARTBREAK DRAIN & MILLENNIUM DAY/NIGHT CYCLE!) ---
+  const pSun = smoothstep(5.4, 8.2, t);
+  const pAsh = smoothstep(19.3, 21.8, t) * (1 - smoothstep(22.8, 24.8, t)); // Warmth drains to cold grey after rejection!
+  const pFor = smoothstep(22.6, 25.0, t);
+  const pCycle = smoothstep(30.2, 35.4, t);
+  const pSnow = smoothstep(33.2, 36.2, t);
+  const pSplit = smoothstep(39.05, 39.3, t);
+
+  let topCol = lerpRGB([20, 15, 42], [72, 32, 46], pSun);
+  let midCol = lerpRGB([46, 31, 78], [204, 96, 58], pSun);
+  let botCol = lerpRGB([26, 20, 44], [248, 188, 112], pSun);
+
+  if (pAsh > 0) {
+    topCol = lerpRGB([72, 32, 46], [34, 38, 48], pAsh);
+    midCol = lerpRGB([204, 96, 58], [68, 76, 88], pAsh);
+    botCol = lerpRGB([248, 188, 112], [110, 118, 128], pAsh);
+  }
+  if (pFor > 0) {
+    topCol = lerpRGB([34, 38, 48], [14, 38, 36], pFor);
+    midCol = lerpRGB([68, 76, 88], [32, 88, 78], pFor);
+    botCol = lerpRGB([110, 118, 128], [98, 174, 154], pFor);
+  }
+  // During Millennium Cycle (30.2..35.4s): Sky breathes rapidly between warm amber day and deep indigo night!
+  if (t >= 30.2 && t < 35.6) {
+    const dayWave = Math.max(0, Math.sin((t - 30.2) * 3.6)) * (1 - pSnow * 0.85);
+    topCol = lerpRGB([12, 18, 32], [115, 62, 54], dayWave);
+    midCol = lerpRGB([24, 40, 58], [218, 124, 72], dayWave);
+    botCol = lerpRGB([48, 74, 94], [245, 194, 122], dayWave);
+  } else if (pSnow > 0) {
+    topCol = lerpRGB([14, 38, 36], [10, 15, 26], pSnow);
+    midCol = lerpRGB([32, 88, 78], [22, 36, 52], pSnow);
+    botCol = lerpRGB([98, 174, 154], [46, 70, 92], pSnow);
+  }
+  if (pSplit > 0) { topCol = '#090b14'; midCol = '#141928'; botCol = '#1c1824'; }
+
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, topCol); sky.addColorStop(0.55, midCol); sky.addColorStop(1, botCol);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(W * 0.5 + shX, H * 0.5 + shY);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W * 0.5, -focusY);
+
+  // --- CELESTIAL SUN & MOON (INCLUDING KURZGESAGT MILLENNIUM ORBITAL CYCLE AT 30.2..35.4s!) ---
+  if (t >= 30.2 && t < 35.8) {
+    // 3 full dramatic arcs of Golden Sun & Silver Moon racing overhead!
+    const ang = (t - 30.2) * 3.6;
+    const cxO = W * 0.5, cyO = groundY - 40, rad = 430;
+    // Orbital track ring
+    ctx.strokeStyle = 'rgba(239,230,213,0.12)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 10]);
+    ctx.beginPath(); ctx.arc(cxO, cyO, rad, Math.PI, 0); ctx.stroke(); ctx.setLineDash([]);
+    // Golden Sun
+    const sxO = cxO - Math.cos(ang) * rad, syO = cyO - Math.sin(ang) * rad;
+    if (syO < groundY) {
+      const sg = ctx.createRadialGradient(sxO, syO, 10, sxO, syO, 130);
+      sg.addColorStop(0, 'rgba(255,215,120,0.75)'); sg.addColorStop(1, 'rgba(255,180,80,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sxO, syO, 130, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe599'; ctx.beginPath(); ctx.arc(sxO, syO, 34, 0, Math.PI * 2); ctx.fill();
+    }
+    // Silver Moon opposite side
+    const mxO = cxO - Math.cos(ang + Math.PI) * rad, myO = cyO - Math.sin(ang + Math.PI) * rad;
+    if (myO < groundY) {
+      const mg = ctx.createRadialGradient(mxO, myO, 10, mxO, myO, 120);
+      mg.addColorStop(0, 'rgba(170,232,245,0.65)'); mg.addColorStop(1, 'rgba(140,210,235,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mxO, myO, 120, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e6f7fa'; ctx.beginPath(); ctx.arc(mxO, myO, 30, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    const sunX = 960 - camX * 0.08;
+    const sunY = lerp(210, 290, pSun) - pSnow * 110;
+    const orbG = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 210);
+    orbG.addColorStop(0, pSnow > 0.5 || pAsh > 0.5 ? 'rgba(180,225,238,0.45)' : 'rgba(255,232,165,0.65)');
+    orbG.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.fillStyle = orbG; ctx.beginPath(); ctx.arc(sunX, sunY, 210, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pSnow > 0.5 || pAsh > 0.5 ? '#dceef2' : '#fff0c4';
+    ctx.beginPath(); ctx.arc(sunX, sunY, 44, 0, Math.PI * 2); ctx.fill();
+  }
+
+  CLOUDS.forEach(c => {
+    const cx = c.wx - camX * 0.15 + t * 10;
+    drawRoundedCloud(cx, c.y, c.s,
+      pSnow > 0.5 || pAsh > 0.5 ? 'rgba(130,165,185,0.22)' : 'rgba(255,220,175,0.22)',
+      pSnow > 0.5 || pAsh > 0.5 ? 'rgba(180,235,245,0.18)' : 'rgba(255,210,130,0.28)');
+  });
+
+  // Far Mountain Range
+  const mOff = -camX * 0.25;
+  ctx.fillStyle = pFor > 0.5 ? '#122e2b' : (pSnow > 0.5 ? '#131d2b' : pAsh > 0.5 ? '#272c36' : '#3a2034');
+  ctx.beginPath(); ctx.moveTo(-400, H);
+  for (let i = -2; i <= 15; i++) {
+    const mx = mOff + i * 240, mh = 340 + Math.sin(i * 1.9) * 85;
+    ctx.lineTo(mx, mh); ctx.lineTo(mx + 120, mh + 65);
+  }
+  ctx.lineTo(W + 600, H); ctx.closePath(); ctx.fill();
+
+  // Emerald Forest God Rays
+  if (pFor > 0.05 && pSnow < 0.95) {
+    ctx.save(); ctx.globalAlpha = pFor * (1 - pSnow) * 0.18;
+    ctx.fillStyle = '#b4f5e4';
+    for (let i = 0; i < 5; i++) {
+      const rx = 1320 + i * 145 - camX;
+      ctx.beginPath(); ctx.moveTo(rx, -60); ctx.lineTo(rx + 68, -60); ctx.lineTo(rx - 150, H); ctx.lineTo(rx - 240, H); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Village Houses with Spring Shutters & 2-Stage Villager Acting (chatting -> scared!)
+  const shutterOpen = (slamT) => t < slamT ? 1 : Math.max(0, 1 - easeOutBack(clamp((t - slamT) / 0.24)));
+  const lantSw = Math.sin(t * 2.2) * 0.15;
+  const vState = t < 17.1 ? 1 : 2; // 1 = cozy chatting, 2 = terrified!
+  drawHouse(560 - camX, groundY, 195, 225, '#471e26', '#693430', shutterOpen(17.8), lantSw, t, 0);
+  drawHouse(795 - camX, groundY, 210, 260, '#592428', '#7d3f34', shutterOpen(18.6), -lantSw * 1.1, t + 1.2, vState);
+  drawHouse(1045 - camX, groundY, 185, 210, '#3e1b24', '#5c2c2a', shutterOpen(19.4), lantSw * 0.9, t + 2.5, 0);
+
+  // Stylized Emerald Forest Trees (canopies gradually frost over during Millennium Cycle!)
+  for (let i = 0; i < 8; i++) {
+    const tx = 1300 + i * 95 - camX, th = 220 + (i % 3) * 58, sway = Math.sin(t * 1.6 + i) * 5;
+    ctx.fillStyle = '#152423'; ctx.fillRect(tx - 9, groundY - th * 0.55, 18, th * 0.55);
+    ctx.fillStyle = pSnow > 0.3 ? lerpRGB([27, 74, 66], [42, 66, 82], pSnow) : (i % 2 === 0 ? '#1b4a42' : '#256155');
+    ctx.beginPath(); ctx.arc(tx + sway, groundY - th * 0.65, 58 + (i % 3) * 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pSnow > 0.4 ? `rgba(225,244,250,${0.25 * pSnow})` : 'rgba(143,220,211,0.16)';
+    ctx.beginPath(); ctx.arc(tx + sway + 14, groundY - th * 0.74, 28, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Forest Deer (grazes 23..25.4s -> snaps head up 25.4..26.0s -> gallops offscreen 26.0..28.8s!)
+  const deerAlert = smoothstep(25.3, 25.75, t);
+  const deerFlee = smoothstep(26.0, 28.8, t);
+  drawDeer(1740 - camX, groundY, deerAlert, deerFlee, t);
+
+  // 7 Flapping Birds bursting off branches at t=26.0s!
+  BIRDS.forEach(b => {
+    const bp = clamp((t - 26.0) / 2.6);
+    const bx = b.wx0 - camX + bp * b.vx * 1.8;
+    const by = b.y0 + bp * b.vy * 1.8 + Math.sin(t * 8 + b.ph) * 8;
+    const flap = bp > 0 ? Math.sin(t * 22 + b.ph) * 14 : Math.sin(t * 2.5 + b.ph) * 2;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(b.s, b.s);
+    ctx.fillStyle = '#101d1f'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#efe6d5'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2, -1); ctx.quadraticCurveTo(-12, -10 - flap, -22, -4 - flap);
+    ctx.moveTo(2, -1); ctx.quadraticCurveTo(12, -10 - flap, 22, -4 - flap); ctx.stroke();
+    ctx.restore();
+  });
+
+  // Ground Plane (smoothly dusts with snow during Millennium Cycle!)
+  const gg = ctx.createLinearGradient(0, groundY, 0, H);
+  gg.addColorStop(0, pSnow > 0.3 ? lerpRGB([38, 30, 41], [175, 204, 218], pSnow * 0.45) : '#261e29');
+  gg.addColorStop(1, '#0d0b14');
+  ctx.fillStyle = gg; ctx.fillRect(-400, groundY, W + 800, H - groundY + 120);
+  ctx.fillStyle = 'rgba(239, 230, 213, 0.08)';
+  for (let i = 0; i < 30; i++) {
+    ctx.beginPath(); ctx.roundRect(i * 90 - (camX % 90), groundY + 12 + (i % 3) * 14, 48, 7, 3); ctx.fill();
+  }
+
+  // Interactive Withering Wildflowers
+  FLOWERS.forEach(f => {
+    const fx = f.wx - camX;
+    if (fx < -40 || fx > W + 40) return;
+    const wProg = smoothstep(f.wx - 35, f.wx + 40, heroWX);
+    ctx.save(); ctx.translate(fx, groundY + 4);
+    const droop = f.lean + wProg * 0.95;
+    ctx.strokeStyle = wProg > 0.5 ? '#4c545e' : '#5aa67d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(droop * 14, -f.h * 0.6, droop * 24, -f.h * (1 - wProg * 0.35)); ctx.stroke();
+    const px = droop * 24, py = -f.h * (1 - wProg * 0.35);
+    ctx.fillStyle = wProg > 0.5 ? '#5c6570' : f.color;
+    ctx.beginPath(); ctx.arc(px, py, 5.5 * (1 - wProg * 0.3), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  // --- HERO PALE MAN WITH REAL SLOW-BURN EMOTIONAL ACTING! ---
+  const blink = (t < 0.85 ? 1 - smoothstep(0.35, 0.85, t) : (Math.sin(t * 1.65) > 0.965 ? (Math.sin(t * 1.65) - 0.965) * 28 : 0));
+  // Reaches out gently at 16.4s -> holds -> slowly droops arm down in heartbreak after shutters slam (19.6..21.4s)!
+  const reachAmt = smoothstep(16.2, 17.1, t) * (1 - smoothstep(19.6, 21.4, t));
+  // Head tilts down sadly during heartbreak hold (19.8..22.5s) and lonely silence (34.8..36.8s)!
+  const headTilt = (smoothstep(19.6, 20.8, t) * (1 - smoothstep(22.2, 23.0, t))) +
+                   (smoothstep(34.6, 35.8, t) * (1 - smoothstep(37.2, 38.0, t)));
+  const axeRaise = smoothstep(36.8, 38.2, t);
+  const axeCleave = smoothstep(38.9, 39.12, t);
+  const splitProg = smoothstep(39.1, 40.5, t);
+
+  drawPaleMan(heroWX - camX, groundY, {
+    walkPhase: t * (Math.PI / BEAT) * 1.05,
+    walkAmp, reachAmt, axeRaise, axeCleave, blink, headTilt, windT: t, splitProg
+  });
+
+  // --- AXE SPLIT & TWIN BIRTH AT t = 39.1s ---
+  const splitCX = heroWX - camX, splitCY = groundY - 125;
+  if (t >= 39.06 && t < 39.8) {
+    const sp = 1 - (t - 39.06) / 0.74;
+    ctx.save(); ctx.strokeStyle = '#9ef7ec'; ctx.lineWidth = 6 * sp; ctx.shadowColor = '#8fdcd3'; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.moveTo(splitCX, 0); ctx.lineTo(splitCX - 8, H * 0.5); ctx.lineTo(splitCX + 6, H); ctx.stroke();
+    ctx.restore();
+  }
+  if (t >= 39.1) {
+    const dtS = t - 39.1;
+    if (dtS < 2.2) {
+      SHARDS.forEach(s => {
+        ctx.save(); ctx.translate(splitCX + s.vx * dtS, splitCY + s.vy * dtS + 250 * dtS * dtS);
+        ctx.rotate(s.rot + dtS * 6); ctx.globalAlpha = clamp(1 - dtS / 2.0);
+        ctx.fillStyle = s.col;
+        ctx.beginPath(); ctx.moveTo(0, -s.sz); ctx.lineTo(s.sz * 0.7, s.sz * 0.6); ctx.lineTo(-s.sz * 0.6, s.sz * 0.4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    }
+    drawKindredTwins(splitCX, splitCY - 25, dtS / 1.5, t);
+  }
+
+  // Slow-motion Snowflakes (start during Millennium Cycle, slow down during Vacuum Silence!)
+  if (t > 31.8) {
+    const sa = clamp((t - 31.8) / 1.8) * (1 - clamp((t - 40.5) / 2.0) * 0.55);
+    const snowSpd = (t >= 35.6 && t < 39.1) ? 0.35 : 1.0; // Dramatic slow-mo snow during vacuum silence!
+    ctx.fillStyle = `rgba(232, 246, 252, ${0.72 * sa})`;
+    for (let i = 0; i < 50; i++) {
+      ctx.beginPath(); ctx.arc(((i * 97 + t * 85 * snowSpd) % (W + 80)) - 40, ((i * 63 + t * 105 * snowSpd) % H), 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.restore();
+
+  // Final Title Pop (40.8..43.5s)
+  if (t >= 40.8) {
+    const tp = easeOutBack(clamp((t - 40.8) / 0.65));
+    ctx.save(); ctx.translate(W * 0.5, H * 0.19); ctx.scale(tp, tp);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e6';
+    ctx.shadowColor = 'rgba(143,220,211,0.6)'; ctx.shadowBlur = 18;
+    ctx.font = '700 46px "Noto Serif CJK SC", "Songti SC", serif';
+    ctx.fillText('双 生 之 灵  ·  千 珏', 0, 0);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#f0b65a'; ctx.font = '600 15px ui-sans-serif, system-ui, sans-serif';
+    ctx.fillText('EP01 第一幕慢燃呼吸版 · 下接官方短篇《完美的临终》', 0, 32);
+    ctx.restore();
+  }
+
+  // Ivory Flash + Subtle Vignette
+  if (t >= 39.1 && t < 39.6) {
+    ctx.fillStyle = `rgba(255, 250, 238, ${(1 - (t - 39.1) / 0.5) * 0.88})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.68);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(6,5,12,0.52)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  // --- BREATHABLE SUBTITLES WITH DELIBERATE SILENT AIR ---
+  let sub = '', cls = 'sub', lbl = '① 慢镜睁眼 · 悬念气口';
+  if (t < 1.2) { sub = '你有没有想过——'; cls = 'sub accent'; lbl = '① 慢镜睁眼 · 悬念气口'; }
+  else if (t < 5.6) { sub = '连死神千珏，也会怕孤单。'; cls = 'sub accent'; lbl = '① 异色瞳睁开 · 留足情绪气口'; }
+  else if (t < 11.2) { sub = '很久很久以前，人间灯火温暖，\n而千珏还只是一个苍白的男人，留着漆黑长发。'; cls = 'sub'; lbl = '② 平滑拉远 · 先立温暖人间反差'; }
+  else if (t < 16.0) { sub = '他从不伤害谁，只是安静地走在人间。\n可他走过的地方，盛开的野花也会瞬间低头枯萎。'; cls = 'sub'; lbl = '③ 慢步入村 · 脚步枯萎野花'; }
+  else if (t < 19.6) { sub = '他停在酒馆窗前，只想伸手打个招呼——\n整条街的木窗，却“啪、啪、啪”全在他面前钉死！'; cls = 'sub accent'; lbl = '③ 犹豫抬手 → 村民惊恐 → 弹簧拍窗'; }
+  else if (t < 22.8) { sub = '晚霞熄灭了。他悬在半空的手，一点点垂了下来。'; cls = 'sub whisper'; lbl = '③ 3秒心碎留白 · 暖霞褪成冷灰'; }
+  else if (t < 26.0) { sub = '他只好独自走进深林……'; cls = 'sub'; lbl = '④ 步入翡翠光林 · 宁静小鹿吃草'; }
+  else if (t < 30.2) { sub = '可连林子里的麋鹿与飞鸟，也在他靠近前惊恐逃散。\n他赢了世上每一场追逐，却从未有过一个朋友。'; cls = 'sub'; lbl = '④ 惊抬头 → 跃起狂奔 + 群鸟扑翼'; }
+  else if (t < 35.6) { sub = '百年过去，千年过去。\n日月在头顶轮转不休，暴雪越下越冷……'; cls = 'sub'; lbl = '⑤ 日月轮转视觉隐喻 · 千年暴雪'; }
+  else if (t < 39.1) { sub = '他实在……太孤单了。\n于是，他举起新月巨斧，对准自己的正中央——'; cls = 'sub whisper'; lbl = '⑥ 慢雪真空静音 · 高举巨斧蓄力'; }
+  else { sub = '亲手把自己劈成了两半！\n永猎双子·千珏就此诞生——只为了永远，都有一个朋友。'; cls = 'sub accent'; lbl = '⑥ 闪电劈裂 · 羊灵与开合獠牙狼灵诞生'; }
+
+  subEl.textContent = sub;
+  subEl.className = cls;
+  phaseLabel.textContent = lbl;
+
+  const pct = (t / DURATION) * 100;
+  fillEl.style.width = pct + '%';
+  thumbEl.style.left = pct + '%';
+  tcEl.textContent = `${t.toFixed(1).padStart(4,'0')}s / ${DURATION.toFixed(1)}s`;
+}
+
+function tick(now) {
+  if (!lastPerf) lastPerf = now;
+  const dt = Math.min(0.05, (now - lastPerf) / 1000);
+  lastPerf = now;
+  if (playing) {
+    curTime += dt;
+    if (curTime >= DURATION) { curTime = DURATION; playing = false; playBtn.textContent = '▶ 重播'; }
+    else updateAudio(curTime);
+  }
+  render(curTime);
+  requestAnimationFrame(tick);
+}
+
+function toggle() {
+  initAudio();
+  if (curTime >= DURATION) { curTime = 0; fired.clear(); lastBeat = -1; }
+  playing = !playing;
+  overlay.classList.add('hidden');
+  playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  if (!playing && windGain && padGain) {
+    windGain.gain.setTargetAtTime(0.0001, actx.currentTime, 0.15);
+    padGain.gain.setTargetAtTime(0.0001, actx.currentTime, 0.15);
+  }
+}
+function jump(t) {
+  initAudio();
+  curTime = clamp(t, 0, DURATION);
+  fired.clear(); lastBeat = Math.floor(curTime / BEAT) - 1;
+  if (curTime > 1.0) fired.add('open');
+  if (curTime > 18.0) fired.add('sh1');
+  if (curTime > 18.8) fired.add('sh2');
+  if (curTime > 19.6) fired.add('sh3');
+  if (curTime > 26.3) fired.add('birds');
+  if (curTime > 30.8) fired.add('cycleChime');
+  if (curTime > 37.3) fired.add('hoist');
+  if (curTime > 39.3) fired.add('split');
+  overlay.classList.add('hidden'); playing = true; playBtn.textContent = '⏸ 暂停';
+}
+
+stage.addEventListener('click', toggle);
+playBtn.addEventListener('click', toggle);
+restartBtn.addEventListener('click', () => jump(0));
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  if (master) master.gain.value = muted ? 0 : 0.92;
+  muteBtn.textContent = muted ? '🔇 已静音' : '🔊 声音开';
+});
+document.querySelectorAll('.jmp').forEach(b => b.addEventListener('click', () => jump(parseFloat(b.dataset.t))));
+scrub.addEventListener('click', (e) => {
+  const r = scrub.getBoundingClientRect();
+  jump(clamp((e.clientX - r.left) / r.width) * DURATION);
+});
+
+render(1.8);
+curTime = 0;
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

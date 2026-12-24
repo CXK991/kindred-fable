@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .fable-serif {
+      font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Pure Black 16:9 Cinema Stage -->
+    <div id="stageWrap" class="relative w-full aspect-video max-h-[330px] mx-auto overflow-hidden rounded-lg border border-[var(--card-border)] select-none cursor-pointer" style="background:#040407;">
+      <svg id="stage" class="w-full h-full block" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="pulseBg" cx="50%" cy="50%" r="55%">
+            <stop id="pulseStop" offset="0%" stop-color="#EFE6D5" stop-opacity="0.06" />
+            <stop offset="100%" stop-color="#040407" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="arrowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#9CE5DC" stop-opacity="0" />
+            <stop offset="70%" stop-color="#9CE5DC" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1" />
+          </linearGradient>
+        </defs>
+
+        <g id="camera">
+          <rect width="1280" height="720" fill="#040407" />
+          <rect width="1280" height="720" fill="url(#pulseBg)" />
+
+          <!-- Minimalist Cinema Hairlines -->
+          <line x1="48" y1="56" x2="1232" y2="56" stroke="#DFD3BC" stroke-width="0.6" opacity="0.14" />
+          <line x1="48" y1="664" x2="1232" y2="664" stroke="#DFD3BC" stroke-width="0.6" opacity="0.14" />
+
+          <!-- FX 1: 3 Window Shutter Snaps -->
+          <g id="shutterLayer"></g>
+
+          <!-- FX 2: Scatter Ripples -->
+          <g id="scatterLayer" opacity="0">
+            <circle id="scR0" cx="640" cy="360" r="40" fill="none" stroke="#9CE5DC" stroke-dasharray="6 14" />
+            <circle id="scR1" cx="640" cy="360" r="40" fill="none" stroke="#9CE5DC" stroke-dasharray="6 14" />
+            <circle id="scR2" cx="640" cy="360" r="40" fill="none" stroke="#9CE5DC" stroke-dasharray="6 14" />
+          </g>
+
+          <!-- FX 3: Vertical Razor Crack (39.8s -> 44.0s Split) -->
+          <line id="crackLine" x1="640" y1="0" x2="640" y2="0" stroke="#9CE5DC" stroke-width="2" opacity="0" />
+
+          <!-- FX 4: Luminous Teal Arrow Streak (74.0s) -->
+          <g id="arrowGroup" opacity="0">
+            <line id="arrowLine" x1="-220" y1="360" x2="60" y2="360" stroke="url(#arrowGrad)" stroke-width="3.5" stroke-linecap="round" />
+            <circle id="arrowTip" cx="60" cy="360" r="5" fill="#FFFFFF" />
+          </g>
+
+          <!-- FX 5: Lone Heartbeat Dot (128.4s -> 131.9s Hush #2) -->
+          <circle id="hushDot" cx="640" cy="300" r="4" fill="#EFE6D5" opacity="0" />
+
+          <!-- Center Typography Stage -->
+          <g id="textStage" opacity="0">
+            <line id="accentBar" x1="612" y1="296" x2="668" y2="296" stroke="#DFD3BC" stroke-width="2" opacity="0.85" />
+            <text id="lineMain" x="640" y="362" text-anchor="middle" class="fable-serif" font-size="38" fill="#F7F1E3" letter-spacing="4"></text>
+            <text id="lineSub" x="640" y="422" text-anchor="middle" class="fable-serif" font-size="34" fill="#DFD5C0" letter-spacing="3"></text>
+          </g>
+
+          <!-- Split Flash -->
+          <rect id="flashRect" width="1280" height="720" fill="#FAF5E8" opacity="0" />
+        </g>
+
+        <!-- Minimal Top Info inside Stage -->
+        <text id="actLabel" x="48" y="36" font-size="14" fill="#8E877B" letter-spacing="3" opacity="0.85">第一幕 · 悬念</text>
+        <text id="stageClock" x="1232" y="36" text-anchor="end" font-size="14" fill="#8E877B" letter-spacing="2" opacity="0.85">0:00 / 2:30</text>
+        <!-- Toggleable SFX Cue Tag -->
+        <text id="sfxCueText" x="640" y="694" text-anchor="middle" font-size="14" fill="#9CE5DC" letter-spacing="2" opacity="0.78"></text>
+      </svg>
+
+      <!-- Click-to-Play Overlay -->
+      <div id="playOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/35 transition-opacity duration-200">
+        <button id="bigPlayBtn" class="px-4 py-2 rounded-full text-xs font-medium flex items-center gap-2 shadow-lg cursor-pointer" style="background:rgba(239,230,213,0.94);color:#0C0B10;">
+          <span>▶</span>
+          <span>播放 2分30秒 黑屏纯字幕 + 音效体感样片（请开声音）</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrubbable Progress Bar with Key Climax Markers -->
+    <div id="progressTrack" class="relative w-full h-3 flex items-center cursor-pointer px-0.5" title="点击或拖动跳转进度">
+      <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--card-border);">
+        <div id="progressFill" class="h-full rounded-full" style="width:0%;background:var(--primary);"></div>
+      </div>
+      <!-- Climax markers: 17.6s(关窗), 44.0s(劈裂), 74.0s(银箭), 85.6s(狼猎), 129.0s(反转) -->
+      <span class="absolute top-0.5 w-1 h-2 rounded-full pointer-events-none" style="left:29.33%;background:#E59A5C;" title="0:44 劈裂重击"></span>
+      <span class="absolute top-0.5 w-1 h-2 rounded-full pointer-events-none" style="left:49.33%;background:#9CE5DC;" title="1:14 银箭破空"></span>
+      <span class="absolute top-0.5 w-1 h-2 rounded-full pointer-events-none" style="left:57.06%;background:#E59A5C;" title="1:25 狼灵战鼓"></span>
+      <span class="absolute top-0.5 w-1 h-2 rounded-full pointer-events-none" style="left:86.0%;background:#FAF5E8;" title="2:09 独声心跳反转"></span>
+    </div>
+
+    <!-- Single Compact Control Row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="playBtn" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">▶ 播放</button>
+        <button data-jump="0" class="jump-btn px-2 py-1 rounded border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">一幕</button>
+        <button data-jump="38.8" class="jump-btn px-2 py-1 rounded border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">⚡劈裂</button>
+        <button data-jump="71.2" class="jump-btn px-2 py-1 rounded border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">🏹银箭</button>
+        <button data-jump="84.5" class="jump-btn px-2 py-1 rounded border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">🐺狼猎</button>
+        <button data-jump="125.6" class="jump-btn px-2 py-1 rounded border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">💔反转</button>
+      </div>
+      <div class="flex items-center gap-3 text-[var(--muted-foreground)]">
+        <label class="inline-flex items-center gap-1 cursor-pointer">
+          <input id="chkSfxTag" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>音效标注</span>
+        </label>
+        <label class="inline-flex items-center gap-1 cursor-pointer">
+          <input id="chkAudio" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>声音</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DUR = 150.0, BPM = 75, BEAT = 0.8, SPLIT_T = 44.0;
+    const LINES = [
+      { s: 0.4, e: 3.0, act: "第一幕 · 悬念", t: "你有没有想过——", tone: "ivory", fx: "fade", sfx: "♪ 低沉孤弦 · 暗风起" },
+      { s: 3.2, e: 6.4, act: "第一幕 · 悬念", t: "连死神，也会怕孤单。", tone: "emphasis", fx: "drop", sfx: "♥ 重拍心跳落字" },
+      { s: 6.8, e: 11.4, act: "第一幕 · 悬念", t: "很久很久以前，世上只有一个苍白的男人，", sub: "留着一头漆黑的长发。", tone: "ivory", fx: "fade", sfx: "♪ 75 BPM 稳态心跳 + D小调孤竖琴" },
+      { s: 11.8, e: 15.2, act: "第一幕 · 悬念", t: "他从不伤害谁，只是安静地走在人间。", tone: "ivory", fx: "fade", sfx: "♪ 75 BPM 心跳与孤独竖琴" },
+      { s: 15.6, e: 20.0, act: "第一幕 · 悬念", t: "可无论他走到哪座城，", sub: "人们一看见他的脸，就会尖叫着关紧门窗。", tone: "ivory", fx: "shutter", sfx: "⚡ 踩拍木窗三连紧闭 ×3" },
+      { s: 20.4, e: 24.0, act: "第一幕 · 悬念", t: "连林子里的飞鸟和麋鹿，", sub: "也会在他靠近前，惊恐逃散。", tone: "ivory", fx: "scatter", sfx: "♪ 振翅惊散拟音 + 涟漪扩散" },
+      { s: 24.4, e: 28.0, act: "第一幕 · 悬念", t: "他赢了世上每一场追逐，", sub: "却从未有过一个朋友。", tone: "emphasis", fx: "drop", sfx: "♥ 孤独重音落句" },
+      { s: 28.6, e: 31.6, act: "第二幕 · 劈裂", t: "百年过去，千年过去。", tone: "ivory", fx: "fade", sfx: "♪ 远方古钟回响" },
+      { s: 32.0, e: 36.4, act: "第二幕 · 劈裂", t: "黑夜越来越冷，空旷的世界里，", sub: "连他自己的回声，都懒得再回应他。", tone: "ivory", fx: "fade", sfx: "♪ 稀疏孤弦回声" },
+      { s: 36.8, e: 39.6, act: "第二幕 · 劈裂", t: "他实在……太孤单了。", tone: "emphasis", fx: "hush", sfx: "♥ 最后一声缓慢心跳" },
+      { s: 41.2, e: 43.95, act: "第二幕 · 劈裂", t: "于是，在一个没有月亮的夜晚——", tone: "ivory", fx: "hush", sfx: "★ 真空静谧 + 晶锐拉升张力" },
+      { s: 44.0, e: 48.8, act: "第二幕 · 劈裂", t: "他拿起一把沉重的斧头，", sub: "亲手，把自己劈成了两半。", tone: "emphasis", fx: "split", sfx: "⚡ 金属斩击 + 碎瓷 + 45Hz 次低音重击" },
+      { s: 49.2, e: 53.2, act: "第二幕 · 劈裂", t: "血没有流出来，", sub: "流出来的，是两道截然不同的影子。", tone: "ivory", fx: "fade", sfx: "♪ 左右声道双生竖琴琶音进入" },
+      { s: 53.6, e: 58.0, act: "第二幕 · 劈裂", t: "只为了从此以后，", sub: "他永远，都有一个朋友。", tone: "emphasis", fx: "drop", sfx: "♪ 温暖和弦展开" },
+      { s: 58.8, e: 62.0, act: "第三幕 · 双生", t: "从那一天起，苍白的男人消失了。", tone: "ivory", fx: "fade", sfx: "♪ 空灵过渡弦乐" },
+      { s: 62.4, e: 66.0, act: "第三幕 · 双生", t: "取而代之的，是一只雪白的羊，", sub: "和一头漆黑的狼。", tone: "ivory", fx: "fade", sfx: "♪ 双生和声" },
+      { s: 66.4, e: 71.2, act: "第三幕 · 双生", t: "羊灵很温柔。当生命走到尽头，", sub: "如果他愿意停下脚步，平静地闭上眼睛——", tone: "teal", fx: "fade", sfx: "♪ 幽灵青空灵弦乐" },
+      { s: 71.6, e: 76.4, act: "第三幕 · 双生", t: "羊灵就会拉开银弓，", sub: "送他一支毫无痛苦、如梦般轻柔的箭。", tone: "teal", fx: "arrow", sfx: "🏹 拉弓紧绷 → 银箭左至右破空" },
+      { s: 76.8, e: 80.4, act: "第三幕 · 双生", t: "可如果那个人不肯认命，", sub: "疯狂地转身逃跑呢？", tone: "amber", fx: "drop", sfx: "♪ 暗鼓渐起（情绪急转）" },
+      { s: 80.8, e: 85.2, act: "第三幕 · 双生", t: "雪白的羊就会轻轻侧过身，", sub: "把漆黑的猎场，交给她最饥饿的伙伴。", tone: "amber", fx: "fade", sfx: "🐺 暗影狼低吼逼近" },
+      { s: 85.6, e: 92.0, act: "第三幕 · 双生", t: "黑狼会兴奋地扑进迷雾，", sub: "在狂风与心跳里，追逐每一颗不肯屈服的灵魂。", tone: "amber", fx: "hunt", sfx: "⚡ 150 BPM 双倍速追猎战鼓（全屏微震）" },
+      { s: 92.4, e: 97.6, act: "第三幕 · 双生", t: "一个带来安宁，一个带来狂热；", sub: "一个代表接受，一个代表挣扎。", tone: "ivory", fx: "hunt", sfx: "⚡ 150 BPM 双倍速战鼓推进" },
+      { s: 98.0, e: 102.0, act: "第三幕 · 双生", t: "他们形影不离，永不分离。", tone: "emphasis", fx: "drop", sfx: "♪ 战鼓收束 · 庄严钟鸣" },
+      { s: 102.8, e: 106.8, act: "第四幕 · 反转", t: "无数个寒冷的夜晚里，", sub: "黑狼总会在雾气中凑近，像个孩子一样低声问：", tone: "ivory", fx: "fade", sfx: "♪ 极简八音盒进入" },
+      { s: 107.2, e: 109.8, act: "第四幕 · 反转", t: "“羊灵，告诉我一个故事吧。”", align: "right", tone: "amber", fx: "dialogue", sfx: "♪ 右声道八音盒（狼灵）" },
+      { s: 110.2, e: 114.4, act: "第四幕 · 反转", t: "羊灵便轻轻拂过他的黑毛，念起那句古老的开头：", tone: "ivory", fx: "fade", sfx: "♪ 八音盒轻响" },
+      { s: 114.8, e: 118.4, act: "第四幕 · 反转", t: "“从前，有一个苍白的男人，留着一头黑发……”", align: "left", tone: "teal", fx: "dialogue", sfx: "♪ 左声道八音盒（羊灵）" },
+      { s: 118.8, e: 120.6, act: "第四幕 · 反转", t: "“他很孤单吗？”", align: "right", tone: "amber", fx: "dialogue", sfx: "♪ 右声道八音盒" },
+      { s: 121.0, e: 122.8, act: "第四幕 · 反转", t: "“是的，他很孤单。”", align: "left", tone: "teal", fx: "dialogue", sfx: "♪ 左声道八音盒" },
+      { s: 123.2, e: 125.6, act: "第四幕 · 反转", t: "“那他为什么，要把自己劈成两半？”", align: "right", tone: "amber", fx: "dialogue", sfx: "♪ 右声道八音盒" },
+      { s: 126.0, e: 128.4, act: "第四幕 · 反转", t: "“为了永远……都有一个朋友。”", align: "left", tone: "teal", fx: "dialogue", sfx: "♪ 八音盒戛然而止" },
+      { s: 130.0, e: 131.9, act: "第四幕 · 反转", t: "最温柔，也最让人心酸的是——", tone: "ivory", fx: "hush", sfx: "★ 二次真空静谧 · 独声慢心跳" },
+      { s: 132.0, e: 136.8, act: "第四幕 · 反转", t: "他们早已忘了，故事里那个独自拿起斧头的苍白男人，", sub: "其实就是他们自己。", tone: "emphasis", fx: "twist", sfx: "♥ 大提琴深沉涌起（全片泪点）" },
+      { s: 137.2, e: 141.6, act: "尾声 · 点题", t: "所以，如果有一天，你在迷雾尽头，", sub: "看见一只雪白的羊与一头漆黑的狼并肩走来——", tone: "ivory", fx: "fade", sfx: "♪ 温暖宽广终章弦乐" },
+      { s: 142.0, e: 145.6, act: "尾声 · 点题", t: "别害怕。", sub: "那只是一个害怕孤单的灵魂，送给自己最漫长的陪伴。", tone: "emphasis", fx: "drop", sfx: "♪ 温柔竖琴收束" },
+      { s: 146.0, e: 150.0, act: "尾声 · 点题", t: "双生之灵", sub: "游戏寓言集 · EP01｜致敬《英雄联盟》永猎双子 · 千珏", tone: "emphasis", fx: "title", sfx: "♪ 悠长古钟鸣 · 渐隐黑屏" },
+    ];
+
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t);
+    const easeOutCubic = (t) => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+    const easeInOutCubic = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+    const easeOutExp = (t) => { t = clamp(t); return t === 1 ? 1 : 1 - Math.pow(2, -10*t); };
+    const springOut = (t, d = 5.4, f = 14) => t <= 0 ? 0 : clamp(1 - Math.exp(-d*t)*Math.cos(f*t), 0, 1.15);
+
+    // Prebuild 3 shutter SVG groups
+    const ns = "http://www.w3.org/2000/svg";
+    const shutterLayer = document.getElementById("shutterLayer");
+    const shutters = [17.6, 18.4, 19.2].map((st, i) => {
+      const g = document.createElementNS(ns, "g"); g.setAttribute("opacity", "0");
+      const x = 1280 * (0.28 + i * 0.22);
+      const l = document.createElementNS(ns, "line");
+      l.setAttribute("x1", x); l.setAttribute("y1", 158); l.setAttribute("x2", x); l.setAttribute("y2", 562);
+      l.setAttribute("stroke", "#EFE6D5"); l.setAttribute("stroke-width", "3");
+      const r = document.createElementNS(ns, "rect");
+      r.setAttribute("x", x - 26); r.setAttribute("y", 244); r.setAttribute("width", "52"); r.setAttribute("height", "232");
+      r.setAttribute("fill", "none"); r.setAttribute("stroke", "#EFE6D5"); r.setAttribute("stroke-width", "1"); r.setAttribute("opacity", "0.45");
+      g.appendChild(l); g.appendChild(r); shutterLayer.appendChild(g);
+      return { t: st, g, l };
+    });
+
+    // === Full 150s Procedural Web Audio Synth (mirror of generate-ep01-audio.mjs) ===
+    let audioCtx = null, audioBuf = null, audioSrc = null, masterGain = null;
+    function buildAudio(ctx) {
+      // Use 22050Hz inside browser preview for instantaneous <300ms generation of 150s stereo buffer!
+      const sr = 22050, total = Math.floor(sr * DUR);
+      const buf = ctx.createBuffer(2, total, sr);
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+      let s = 20261224;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return (s / 0xffffffff) * 2 - 1; };
+      const add = (i, l, r) => { if (i >= 0 && i < total) { L[i] += l; R[i] += r; } };
+
+      function harp(t0, f, amp = 0.2, dec = 0.994, pan = 0, dur = 2.8) {
+        const i0 = Math.floor(t0 * sr), len = Math.floor(dur * sr), per = Math.max(2, Math.round(sr / f));
+        const b = new Float32Array(per);
+        for (let i = 0; i < per; i++) b[i] = (rnd()*0.5 + Math.sin(2*Math.PI*i/per)*0.5) * amp;
+        const pL = Math.cos(((pan+1)*Math.PI)/4), pR = Math.sin(((pan+1)*Math.PI)/4); let p = 0;
+        for (let i = 0; i < len; i++) {
+          const np = (p+1)%per, v = b[p]; b[p] = 0.5*(b[p]+b[np])*dec; p = np;
+          const e = (i<55?i/55:1)*(i>len-1800?(len-i)/1800:1);
+          add(i0+i, v*e*pL, v*e*pR);
+        }
+      }
+      function mbox(t0, f, amp = 0.16, pan = 0, dur = 2.2) {
+        const i0 = Math.floor(t0 * sr), len = Math.floor(dur * sr);
+        const pL = Math.cos(((pan+1)*Math.PI)/4), pR = Math.sin(((pan+1)*Math.PI)/4);
+        for (let i = 0; i < len; i++) {
+          const t = i / sr, att = Math.min(1, i/22);
+          const v = (Math.sin(2*Math.PI*f*t)*Math.exp(-t*2.1) + 0.35*Math.sin(2*Math.PI*f*2*t)*Math.exp(-t*4.2)) * att * amp;
+          add(i0+i, v*pL, v*pR);
+        }
+      }
+      function hb(t0, amp = 0.3) {
+        [[0,90,38,0.22,1],[0.21,74,34,0.18,0.62]].forEach(([off,f0,f1,d,g]) => {
+          const i0 = Math.floor((t0+off)*sr), len = Math.floor(d*sr); let ph = 0;
+          for (let i = 0; i < len; i++) {
+            const t = i/sr, p = i/len; ph += 2*Math.PI*(f0*Math.pow(f1/f0, Math.min(1, p*1.4)))/sr;
+            const v = Math.sin(ph)*Math.sin(Math.min(1,p*8)*Math.PI/2)*Math.exp(-t*16)*amp*g;
+            add(i0+i, v, v);
+          }
+        });
+      }
+      function pad(t0, t1, freqs, amp = 0.1, attS = 1.2, relS = 1.4) {
+        const i0 = Math.floor(t0*sr), len = Math.floor((t1-t0)*sr), att = Math.floor(attS*sr), rel = Math.floor(relS*sr);
+        for (let i = 0; i < len; i++) {
+          const t = i/sr; let e = i<att?i/att:(i>len-rel?Math.max(0,(len-i)/rel):1); e = 0.5-0.5*Math.cos(e*Math.PI);
+          const br = 0.86 + 0.14*Math.sin(2*Math.PI*(BPM/120)*(t0+t));
+          let l = 0, r = 0;
+          for (let k = 0; k < freqs.length; k++) {
+            const f = freqs[k], base = Math.sin(2*Math.PI*f*t);
+            l += (base + 0.6*Math.sin(2*Math.PI*f*1.003*t + 0.6))/freqs.length;
+            r += (base + 0.6*Math.sin(2*Math.PI*f*0.997*t + 1.3))/freqs.length;
+          }
+          add(i0+i, l*e*br*amp, r*e*br*amp);
+        }
+      }
+      function slam(t0, pan, amp = 0.38) {
+        const i0 = Math.floor(t0*sr), len = Math.floor(0.24*sr), pL = Math.cos(((pan+1)*Math.PI)/4), pR = Math.sin(((pan+1)*Math.PI)/4);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i/sr, n = rnd(); lp = lp*0.7 + n*0.3;
+          const v = ((Math.sin(2*Math.PI*210*t)*Math.exp(-t*32) + 0.55*Math.sin(2*Math.PI*520*t)*Math.exp(-t*45))*0.7 + (n-lp)*Math.exp(-t*55)*0.65)*amp;
+          add(i0+i, v*pL, v*pR);
+        }
+      }
+      function drum(t0, amp = 0.34, acc = false) {
+        const i0 = Math.floor(t0*sr), len = Math.floor(0.3*sr); let ph = 0, lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i/sr; ph += 2*Math.PI*((acc?135:108)*Math.exp(-t*14)+46)/sr;
+          const n = rnd(); lp = lp*0.7 + n*0.3;
+          const v = (Math.tanh(Math.sin(ph)*1.5)*Math.exp(-t*11)*0.85 + (n-lp)*Math.exp(-t*40)*0.35)*amp*(acc?1.2:0.85);
+          add(i0+i, v, v);
+        }
+      }
+      function bell(t0, f = 587.33, amp = 0.24) {
+        const i0 = Math.floor(t0*sr), len = Math.floor(3.6*sr);
+        for (let i = 0; i < len; i++) {
+          const t = i/sr, att = Math.min(1, i/45);
+          const v = (Math.sin(2*Math.PI*f*t)*Math.exp(-t*0.95) + 0.48*Math.sin(2*Math.PI*f*2*t)*Math.exp(-t*1.6) + 0.3*Math.sin(2*Math.PI*f*2.756*t)*Math.exp(-t*2.2))*att*amp*0.58;
+          add(i0+i, v, v);
+        }
+      }
+
+      // Act 1
+      harp(0.2, 146.83, 0.25, 0.995, 0, 3.6);
+      pad(0, 28.2, [73.42, 146.83, 220], 0.095);
+      hb(3.2, 0.36);
+      for (let t = 6.4; t <= 27.2; t += BEAT) hb(t, 0.24);
+      const a1 = [293.66, 440, 349.23, 329.63, 293.66, 523.25, 440, 349.23];
+      for (let k = 0; k < 14; k++) { const t = 6.4 + k*BEAT*1.5; if (t < 27.2) harp(t, a1[k%8], 0.18, 0.994, k%2?-0.3:0.3); }
+      slam(17.6, -0.55, 0.38); slam(18.4, 0, 0.42); slam(19.2, 0.55, 0.44);
+      for (let w = 0; w < 6; w++) {
+        const i0 = Math.floor((22.0 + w*0.16)*sr), len = Math.floor(0.22*sr), pan = (w%2?-1:1)*(0.3+w*0.1);
+        const pL = Math.cos(((pan+1)*Math.PI)/4), pR = Math.sin(((pan+1)*Math.PI)/4); let lp = 0;
+        for (let i = 0; i < len; i++) { const n = rnd(); lp = lp*0.8 + n*0.2; const v = (n-lp)*Math.sin((i/len)*Math.PI)*0.22*(1-w*0.1); add(i0+i, v*pL, v*pR); }
+      }
+      // Act 2
+      pad(28.0, 39.5, [73.42, 110, 174.61, 220], 0.1, 1.0, 0.6); bell(28.6, 293.66, 0.16);
+      for (let t = 28.8; t <= 38.4; t += BEAT*2) hb(t, t>=36.8?0.36:0.24);
+      harp(32, 440, 0.18, 0.995, -0.4); harp(34.4, 349.23, 0.16, 0.995, 0.4); harp(36.8, 293.66, 0.2, 0.995, 0);
+      // Hush #1 riser 40.2-43.96s
+      const r0 = Math.floor(40.2*sr), rLen = Math.floor(3.76*sr); let rp1 = 0, rp2 = 0;
+      for (let i = 0; i < rLen; i++) {
+        const p = i/rLen; rp1 += 2*Math.PI*587.33*(1+0.28*p*p)/sr; rp2 += 2*Math.PI*880*(1+0.2*p*p)/sr;
+        const v = (Math.sin(rp1)*0.6+Math.sin(rp2)*0.4)*Math.pow(p,2.3)*0.13; add(r0+i, v*0.9, v*1.1);
+      }
+      // Split Impact at 44.0s
+      const s0 = Math.floor(44.0*sr); let subP = 0, slp = 0;
+      for (let i = 0; i < Math.floor(2.0*sr); i++) {
+        const t = i/sr; subP += 2*Math.PI*(98*Math.exp(-t*3.4)+42)/sr;
+        const sub = Math.tanh(Math.sin(subP)*1.65)*Math.min(1,i/50)*Math.exp(-t*1.8)*0.5;
+        let sl = 0;
+        if (t < 0.45) { const n = rnd(); slp = slp*0.64+n*0.36; sl = ((n-slp)*0.5 + Math.sin(2*Math.PI*(2450-t*1800)*t)*0.42)*Math.exp(-t*10.5)*0.44; }
+        add(s0+i, sub+sl*1.05, sub+sl*0.95);
+      }
+      harp(44.0, 146.83, 0.34, 0.996, 0, 3.6);
+      pad(44.4, 58.4, [116.54, 174.61, 220, 293.66, 349.23], 0.115, 1.4, 1.0);
+      const arp = [349.23, 440, 523.25, 587.33, 523.25, 440, 349.23, 440];
+      for (let k = 0; k < 24; k++) { const t = 45.6+k*0.4; if (t < 58) harp(t, arp[k%8], 0.18, 0.994, k%2?0.55:-0.55, 2.4); }
+      // Act 3
+      pad(58.4, 76.8, [130.81, 174.61, 220, 329.63], 0.1, 1.0, 0.9);
+      for (let k = 0; k < 18; k++) { const t = 59.2+k*BEAT; if (t < 75.6) harp(t, [523.25,587.33,659.25,523.25,440,587.33][k%6], 0.16, 0.995, -0.4); }
+      // Arrow draw & flight (72.0s / 74.0s)
+      const ar0 = Math.floor(74.0*sr), arL = Math.floor(1.25*sr); let alp = 0;
+      for (let i = 0; i < arL; i++) {
+        const t = i/sr, p = i/arL, n = rnd(); alp = alp*0.82+n*0.18;
+        const v = (n-alp)*Math.sin(Math.pow(p,0.7)*Math.PI)*0.24 + Math.sin(2*Math.PI*(1174.66-p*320)*t)*Math.exp(-t*3.8)*0.13;
+        const pan = -0.85+p*1.7; add(ar0+i, v*Math.cos(((pan+1)*Math.PI)/4), v*Math.sin(((pan+1)*Math.PI)/4));
+      }
+      bell(74.8, 880, 0.14);
+      pad(76.8, 102.0, [73.42, 110, 146.83, 155.56], 0.11, 0.8, 1.2);
+      for (let t = 78.4; t < 84.8; t += BEAT) drum(t, 0.24, false);
+      let si = 0;
+      for (let t = 85.6; t < 97.6; t += 0.4) { drum(t, 0.34, si%4===0); if (si%2===0) harp(t, si%4===0?146.83:155.56, 0.19, 0.99, si%4===0?0.5:-0.5, 1.2); si++; }
+      drum(98.0, 0.4, true); bell(98.0, 293.66, 0.2);
+      // Act 4
+      pad(102.4, 128.2, [116.54, 146.83, 220], 0.075, 1.5, 0.6);
+      [[103.2,587.33,0],[104.8,523.25,-0.3],[106.4,440,0.3],[107.4,523.25,0.6],[108.6,587.33,0.6],[111,440,-0.4],[112.6,523.25,-0.4],
+       [115,587.33,-0.6],[116.2,659.25,-0.6],[117.4,587.33,-0.6],[119,523.25,0.6],[121.2,440,-0.6],[123.4,587.33,0.6],[124.6,523.25,0.6],[126.2,440,-0.5],[127.2,587.33,0]]
+       .forEach(([t,f,p]) => mbox(t, f, 0.17, p));
+      // Hush #2 lone heartbeat + Cello swell + Epilogue bell
+      hb(129.0, 0.44);
+      pad(132.0, 149.5, [73.42, 116.54, 174.61, 220, 293.66], 0.135, 1.4, 2.5);
+      [[132,146.83,0],[133.6,220,-0.4],[135.2,293.66,0.4],[137.6,349.23,-0.45],[139.2,440,0.45],[141.6,523.25,-0.35],[143.2,587.33,0.35]]
+        .forEach(([t,f,p]) => harp(t, f, 0.22, 0.995, p, 3.2));
+      bell(146.0, 587.33, 0.26); bell(146.05, 293.66, 0.18);
+
+      let pk = 0;
+      for (let i = 0; i < total; i++) { L[i] = Math.tanh(L[i]*1.15); R[i] = Math.tanh(R[i]*1.15); pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
+      const norm = pk > 0 ? 0.87 / pk : 1;
+      for (let i = 0; i < total; i++) { L[i] *= norm; R[i] *= norm; }
+      return buf;
+    }
+
+    let playing = false, playStartCtx = 0, playOffset = 0, curTime = 0;
+    const playBtn = document.getElementById("playBtn"), playOverlay = document.getElementById("playOverlay");
+    const chkAudio = document.getElementById("chkAudio"), chkSfxTag = document.getElementById("chkSfxTag");
+    const progressTrack = document.getElementById("progressTrack"), progressFill = document.getElementById("progressFill");
+
+    function startAudioAt(sec) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain(); masterGain.connect(audioCtx.destination);
+        audioBuf = buildAudio(audioCtx);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      stopAudio();
+      masterGain.gain.value = chkAudio.checked ? 1 : 0;
+      audioSrc = audioCtx.createBufferSource(); audioSrc.buffer = audioBuf; audioSrc.connect(masterGain);
+      audioSrc.start(0, clamp(sec, 0, DUR - 0.05));
+      playStartCtx = audioCtx.currentTime; playOffset = sec;
+    }
+    function stopAudio() { if (audioSrc) { try { audioSrc.stop(); } catch (_) {} audioSrc.disconnect(); audioSrc = null; } }
+    function play(fromSec = curTime) {
+      if (fromSec >= DUR - 0.1) fromSec = 0;
+      playing = true; playOverlay.style.opacity = "0"; playOverlay.style.pointerEvents = "none";
+      playBtn.textContent = "❚❚ 暂停"; startAudioAt(fromSec);
+    }
+    function pause() { playing = false; stopAudio(); playBtn.textContent = "▶ 播放"; }
+    function jump(sec) { curTime = clamp(sec, 0, DUR); play(curTime); }
+
+    chkAudio.addEventListener("change", () => { if (masterGain) masterGain.gain.value = chkAudio.checked ? 1 : 0; });
+    playBtn.addEventListener("click", () => playing ? pause() : play());
+    document.getElementById("stageWrap").addEventListener("click", () => playing ? pause() : play());
+    document.getElementById("bigPlayBtn").addEventListener("click", (e) => { e.stopPropagation(); play(0); });
+    document.querySelectorAll(".jump-btn").forEach((b) => b.addEventListener("click", () => jump(parseFloat(b.dataset.jump))));
+    progressTrack.addEventListener("click", (e) => {
+      const rect = progressTrack.getBoundingClientRect();
+      const ratio = clamp((e.clientX - rect.left) / rect.width);
+      curTime = ratio * DUR;
+      if (playing) startAudioAt(curTime); else renderAt(curTime);
+    });
+
+    const els = {
+      cam: document.getElementById("camera"), pulseStop: document.getElementById("pulseStop"),
+      scatter: document.getElementById("scatterLayer"), scR: [document.getElementById("scR0"), document.getElementById("scR1"), document.getElementById("scR2")],
+      crack: document.getElementById("crackLine"), arrowG: document.getElementById("arrowGroup"), arrowL: document.getElementById("arrowLine"), arrowT: document.getElementById("arrowTip"),
+      hushDot: document.getElementById("hushDot"), flash: document.getElementById("flashRect"),
+      textStage: document.getElementById("textStage"), bar: document.getElementById("accentBar"),
+      lineMain: document.getElementById("lineMain"), lineSub: document.getElementById("lineSub"),
+      actLabel: document.getElementById("actLabel"), clock: document.getElementById("stageClock"), sfxCue: document.getElementById("sfxCueText"),
+    };
+
+    function renderAt(t) {
+      const inHush1 = t >= 39.6 && t < SPLIT_T;
+      const inHush2 = t >= 128.4 && t < 132.0;
+      const inHunt = t >= 85.6 && t < 97.6;
+      const beatPeriod = inHunt ? 0.4 : BEAT;
+      const bp = (t % beatPeriod) / beatPeriod;
+      let pulse = (!inHush1 && t >= 3.2 && t < 146.5)
+        ? Math.min(1, Math.exp(-Math.pow(bp/0.12, 2)) + 0.55*Math.exp(-Math.pow((bp-0.27)/0.09, 2)))
+        : 0;
+      if (inHush2) {
+        const dtH = t - 129.0;
+        pulse = (dtH >= 0 && dtH < 0.7) ? Math.min(1, Math.exp(-Math.pow(dtH/0.09, 2)) + 0.55*Math.exp(-Math.pow((dtH-0.21)/0.08, 2))) : 0;
+      }
+
+      // Split camera shake + Wolf hunt beat shake
+      let sx = 0, sy = 0, sr = 0, sSc = 1;
+      const dtS = t - SPLIT_T;
+      if (dtS >= 0 && dtS < 0.52) {
+        const dec = Math.pow(1 - dtS/0.52, 2.2);
+        sx = Math.sin(dtS*110)*18*dec; sy = Math.cos(dtS*145)*12*dec; sr = Math.sin(dtS*85)*1.3*dec; sSc = 1 + 0.04*dec;
+      }
+      if (inHunt) { sx += Math.sin(t*56)*pulse*4.5; sy += Math.cos(t*68)*pulse*3.5; }
+      const endFade = t > 148.5 ? clamp((150.0 - t) / 1.5) : 1;
+      els.cam.setAttribute("transform", `translate(640,360) scale(${sSc.toFixed(4)}) rotate(${sr.toFixed(2)}) translate(${(-640+sx).toFixed(1)},${(-360+sy).toFixed(1)})`);
+      els.cam.setAttribute("opacity", endFade.toFixed(3));
+
+      const cue = LINES.find((c) => t >= c.s && t < c.e);
+      const accent = cue?.tone === "teal" ? "#9CE5DC" : (cue?.tone === "amber" || inHunt ? "#E59A5C" : "#EFE6D5");
+      els.pulseStop.setAttribute("stop-color", accent);
+      els.pulseStop.setAttribute("stop-opacity", (inHush1 || inHush2 ? 0.02 : 0.055 + pulse * 0.055).toFixed(3));
+
+      // FX 1: 3 Window Shutters
+      shutters.forEach((sh) => {
+        const dt = t - sh.t;
+        if (dt >= 0 && dt <= 0.65) {
+          const snap = dt < 0.08 ? dt / 0.08 : clamp(1 - (dt - 0.08) / 0.57);
+          sh.g.setAttribute("opacity", (snap * 0.78).toFixed(2));
+          sh.l.setAttribute("stroke-width", (2 + snap * 3).toFixed(1));
+        } else sh.g.setAttribute("opacity", "0");
+      });
+
+      // FX 2: Scatter Ripples
+      if (t >= 22.0 && t <= 23.8) {
+        els.scatter.setAttribute("opacity", (t < 22.3 ? (t-22)/0.3*0.55 : clamp((23.8-t)/1.5)*0.55).toFixed(2));
+        els.scR.forEach((c, i) => {
+          const rp = easeOutCubic((t - 22.0 - i*0.18) / 1.4);
+          c.setAttribute("r", (40 + rp*340).toFixed(1));
+          c.setAttribute("stroke-width", (1.6*(1-rp)).toFixed(2));
+        });
+      } else els.scatter.setAttribute("opacity", "0");
+
+      // FX 3: Vertical Crack (39.8s..44.55s)
+      if (t >= 39.8 && t <= 44.55) {
+        const cp = easeInOutCubic((t - 39.8) / 4.2);
+        const ca = t < 40.4 ? (t-39.8)/0.6*0.9 : (t < SPLIT_T ? 1 : clamp(1-(t-SPLIT_T)/0.55));
+        els.crack.setAttribute("opacity", ca.toFixed(2));
+        els.crack.setAttribute("y2", (720 * cp).toFixed(1));
+        els.crack.setAttribute("stroke", t >= SPLIT_T ? "#FAF5E8" : "#9CE5DC");
+        els.crack.setAttribute("stroke-width", t >= SPLIT_T ? "9" : "1.8");
+      } else els.crack.setAttribute("opacity", "0");
+
+      // FX 4: Luminous Teal Arrow (74.0s..75.3s)
+      if (t >= 74.0 && t <= 75.3) {
+        const ap = easeOutCubic((t - 74.0) / 1.25);
+        const aa = t < 74.15 ? (t-74)/0.15 : (t < 74.9 ? 0.92 : clamp((75.3-t)/0.4)*0.92);
+        els.arrowG.setAttribute("opacity", aa.toFixed(2));
+        els.arrowL.setAttribute("x1", lerp(-220, 920, ap).toFixed(1));
+        els.arrowL.setAttribute("x2", lerp(60, 1440, ap).toFixed(1));
+        els.arrowT.setAttribute("cx", lerp(60, 1440, ap).toFixed(1));
+      } else els.arrowG.setAttribute("opacity", "0");
+
+      // FX 5: Hush #2 Heartbeat Dot
+      if (inHush2) {
+        els.hushDot.setAttribute("opacity", (0.25 + pulse * 0.72).toFixed(2));
+        els.hushDot.setAttribute("r", (4 + pulse * 14).toFixed(1));
+      } else els.hushDot.setAttribute("opacity", "0");
+
+      // Split flash
+      els.flash.setAttribute("opacity", (dtS >= 0 && dtS < 0.42 ? lerp(0.72, 0, dtS/0.42) : 0).toFixed(3));
+
+      // Typography Rendering
+      if (cue) {
+        const lt = t - cue.s, rem = cue.e - t;
+        const fast = cue.fx === "split" || cue.fx === "drop" || cue.fx === "hunt";
+        const ent = springOut(lt, fast ? 6.5 : 4.2, fast ? 16 : 9);
+        const op = Math.min(clamp(ent), clamp(rem / 0.35));
+        const yOff = lerp(cue.fx === "drop" ? -14 : 18, 0, clamp(ent));
+        const sc = (cue.fx === "drop" || cue.fx === "hunt") ? (1 + pulse*(inHunt?0.03:0.018)) : 1;
+        const tear = cue.fx === "split" ? lerp(0, 16, easeOutExp(lt / 0.55)) : 0;
+
+        const alignX = cue.align === "left" ? 130 : (cue.align === "right" ? 1150 : 640);
+        const anchor = cue.align === "left" ? "start" : (cue.align === "right" ? "end" : "middle");
+        const barW = 26 + pulse * 14;
+        const barX1 = cue.align === "left" ? 130 : (cue.align === "right" ? 1150 - barW*2 : 640 - barW);
+        const barX2 = cue.align === "left" ? 130 + barW*2 : (cue.align === "right" ? 1150 : 640 + barW);
+
+        els.textStage.setAttribute("opacity", op.toFixed(3));
+        els.textStage.setAttribute("transform", `translate(640,360) scale(${sc.toFixed(4)}) translate(-640,${(-360+yOff).toFixed(1)})`);
+        els.bar.setAttribute("x1", barX1.toFixed(1)); els.bar.setAttribute("x2", barX2.toFixed(1));
+        els.bar.setAttribute("stroke", accent);
+
+        const colMain = cue.tone === "teal" ? "#CFEAE6" : (cue.tone === "amber" ? "#F0CCA4" : "#F7F1E3");
+        const colSub = cue.fx === "title" ? "#B5AC98" : (cue.tone === "teal" ? "#9CE5DC" : (cue.tone === "amber" ? "#E59A5C" : "#DFD5C0"));
+        const hasSub = Boolean(cue.sub);
+
+        els.lineMain.textContent = cue.t;
+        els.lineMain.setAttribute("x", (alignX - tear).toFixed(1));
+        els.lineMain.setAttribute("y", hasSub ? (cue.fx === "title" ? "352" : "352") : "374");
+        els.lineMain.setAttribute("text-anchor", anchor);
+        els.lineMain.setAttribute("fill", colMain);
+        els.lineMain.setAttribute("font-size", cue.fx === "title" ? "66" : (cue.tone === "emphasis" ? "42" : "35"));
+        els.lineMain.setAttribute("font-weight", (cue.tone === "emphasis" || cue.fx === "title") ? "700" : "500");
+        els.lineMain.setAttribute("letter-spacing", (cue.fx === "twist" || cue.fx === "title") ? lerp(14, 6, clamp(ent)).toFixed(1) : "3.5");
+
+        els.lineSub.textContent = cue.sub || "";
+        els.lineSub.setAttribute("x", (alignX + tear).toFixed(1));
+        els.lineSub.setAttribute("y", cue.fx === "title" ? "412" : "414");
+        els.lineSub.setAttribute("text-anchor", anchor);
+        els.lineSub.setAttribute("fill", colSub);
+        els.lineSub.setAttribute("font-size", cue.fx === "title" ? "19" : (cue.tone === "emphasis" ? "38" : "33"));
+        els.lineSub.setAttribute("font-weight", (cue.tone === "emphasis" && cue.fx !== "title") ? "700" : "400");
+
+        els.actLabel.textContent = cue.act;
+        els.sfxCue.textContent = chkSfxTag.checked ? (cue.sfx || "") : "";
+      } else {
+        els.textStage.setAttribute("opacity", "0");
+        els.sfxCue.textContent = chkSfxTag.checked
+          ? (inHush1 ? "★ 真空静谧（1.6秒留白蓄力）" : (inHush2 ? "★ 二次真空静谧 · 独声慢心跳" : ""))
+          : "";
+      }
+
+      const mm = Math.floor(t / 60), ss = String(Math.floor(t % 60)).padStart(2, "0");
+      els.clock.textContent = `${mm}:${ss} / 2:30`;
+      progressFill.style.width = `${(t / DUR) * 100}%`;
+    }
+
+    function tick() {
+      if (playing && audioCtx) {
+        curTime = playOffset + (audioCtx.currentTime - playStartCtx);
+        if (curTime >= DUR) { pause(); curTime = 0; }
+      }
+      renderAt(curTime);
+      requestAnimationFrame(tick);
+    }
+
+    curTime = 3.5;
+    renderAt(curTime);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
